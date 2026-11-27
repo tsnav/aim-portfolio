@@ -1,0 +1,84 @@
+/* AIM: tokens da direção C "Fintech Clara" e base global. */
+@import '@fontsource-variable/inter';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-papel: #FAF8F5;
+  --c-superficie: #FFFFFF;
+  --c-superficie-2: #F3F0EB;
+  --c-linha: #E8E3DC;
+  /* borda de campo de formulário: 3,4:1 sobre papel (WCAG 1.4.11) */
+  --c-borda-campo: #8C867F;
+  --c-tinta: #1D1B19;
+  --c-tinta-2: #57524C;
+  --c-tinta-3: #6B655E; /* 4,76:1 no pior fundo usado (acento-suave) */
+  --c-acento: #A94A24;
+  --c-acento-forte: #8A3B1B;
+  --c-acento-suave: #F5E7DF;
+  --c-acento-medio: #D69A80;
+  --c-ok: #1E6E47; --c-ok-bg: #E6F2EB;
+  --c-atencao: #8A5300; --c-atencao-bg: #FBF0DC;
+  --c-critico: #B0213A; --c-critico-bg: #FBE7EA;
+  --c-info: #2D5A8C; --c-info-bg: #E7EEF6;
+  --w-menu: 248px;
+  color-scheme: light;
+}
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    @apply bg-papel text-tinta;
+    font-size: 14px;
+    line-height: 1.5;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3 { letter-spacing: -0.022em; font-weight: 600; }
+  :focus-visible { outline: 2px solid var(--c-acento); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--c-acento-suave); }
+}
+
+@layer components {
+  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+  .cartao { @apply bg-superficie rounded-lg shadow-cartao p-6; }
+  .link-acento {
+    @apply inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-acento;
+  }
+  .link-acento:hover { @apply text-acento-forte underline underline-offset-[3px]; }
+  .sr-only-foco:not(:focus) { position: absolute; left: -9999px; }
+  .hachura-projecao {
+    background: repeating-linear-gradient(135deg, var(--c-acento-medio) 0 4px, var(--c-acento-suave) 4px 8px);
+  }
+  /* Ciclo da semana (Arquitetura): traço que corre no sentido do fluxo e nó ativo que pulsa. */
+  .fluxo-ativo { stroke-dasharray: 7 7; animation: fluxo-correr .9s linear infinite; }
+  .fluxo-ativo[data-tipo="fora"] { stroke-dasharray: 2 7; animation-duration: 1.4s; }
+  .fluxo-ativo[data-reverso="1"] { animation-direction: reverse; }
+  .no-pulso::after {
+    content: ''; position: absolute; inset: -5px; border-radius: inherit; border: 2px solid currentColor;
+    opacity: 0; animation: no-pulsar 1.8s ease-out infinite; pointer-events: none;
+  }
+  .progresso-passo { animation: progresso-encher 7s linear forwards; }
+}
+
+@keyframes fluxo-correr { to { stroke-dashoffset: -14; } }
+@keyframes no-pulsar { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05); } }
+@keyframes progresso-encher { from { width: 0; } to { width: 100%; } }
+
+/* Fora do @layer para vencer o outline-none dos campos (foco visível, WCAG 2.4.7). */
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--c-acento);
+  outline-offset: 1px;
+}
+
+/* Âncoras e foco não ficam sob a barra superior fixa nem sob o aviso no rodapé (WCAG 2.4.11). */
+html { scroll-padding-top: 5rem; scroll-padding-bottom: 8rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .fluxo-ativo:not([data-tipo="fora"]) { stroke-dasharray: none; }
+}
+
+/* Foco programático no h1 a cada troca de tela (useAnuncioDeRota): sem contorno, o leitor de tela já anuncia. */
+h1[tabindex="-1"]:focus { outline: none; }

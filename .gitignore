@@ -1,0 +1,19 @@
+# dependências e build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# segredos e arquivos locais: a lista de nomes da versão completa e o acesso ao banco local
+privado/
+.env.local
+.env.*.local
+
+# saídas de teste e ferramentas locais
+capturas/
+.claude/
+.playwright-mcp/
+__pycache__/
+.pytest_cache/
+
+# dados gravados da demonstração: vão só no dist publicado (decisão de publicação)
+public/dados/

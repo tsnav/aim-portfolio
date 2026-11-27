@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231D1B19'/%3E%3Ccircle cx='23' cy='22' r='3' fill='%23A94A24'/%3E%3C/svg%3E" />
+  <title>Estudo de caso · AIM, verbas comerciais medidas pelo que trazem de volta</title>
+  <meta name="description" content="Estudo de caso do AIM (Allowance & Incentive Management): portal de gestão de verbas comerciais para uma indústria de tintas fictícia, com ROI líquido, previsão antes da aprovação e controles de evidência. Dados sintéticos." />
+  <style>
+    :root {
+      --papel: #FAF8F5; --superficie: #FFFFFF; --superficie-2: #F3F0EB; --linha: #E8E3DC;
+      --tinta: #1D1B19; --tinta-2: #57524C; --tinta-3: #6B655E;
+      --acento: #A94A24; --acento-forte: #8A3B1B; --acento-suave: #F5E7DF; --acento-medio: #D69A80;
+      --ok: #1E6E47; --critico: #B0213A;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--papel); color: var(--tinta);
+      font: 16px/1.65 "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 96px; }
+    header.topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 40px; }
+    .marca { font-size: 26px; font-weight: 700; letter-spacing: -0.05em; text-decoration: none; color: var(--tinta); }
+    .marca span { color: var(--acento); }
+    .selo { font-size: 12px; font-weight: 600; color: var(--acento-forte); background: var(--acento-suave); border-radius: 999px; padding: 2px 10px; }
+    .sobre { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--acento-forte); margin: 0; }
+    h1 { font-size: clamp(30px, 5vw, 40px); line-height: 1.15; letter-spacing: -0.02em; margin: 8px 0 16px; }
+    h2 { font-size: 22px; line-height: 1.3; letter-spacing: -0.01em; margin: 56px 0 12px; }
+    h3 { font-size: 16px; margin: 24px 0 6px; }
+    p, li { color: var(--tinta-2); }
+    strong, b { color: var(--tinta); }
+    .autor { font-size: 14px; color: var(--tinta-3); margin: -4px 0 16px; }
+    .lide { font-size: 18px; color: var(--tinta-2); }
+    .acoes { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+    .botao { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 6px; font-weight: 600; font-size: 15px; text-decoration: none; }
+    .botao.primario { background: var(--acento); color: #fff; }
+    .botao.primario:hover { background: var(--acento-forte); }
+    .botao.secundario { background: var(--superficie); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linha); }
+    .botao.secundario:hover { background: var(--superficie-2); }
+    a { color: var(--acento); }
+    a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+    .numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 32px 0 0; }
+    .numero { background: var(--superficie); border-radius: 8px; box-shadow: 0 0 0 1px var(--linha); padding: 16px; }
+    .numero b { display: block; font-size: 26px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .numero b.alerta { color: var(--critico); }
+    .numero span { font-size: 13px; color: var(--tinta-3); }
+    .cartao { background: var(--superficie); border-radius: 8px; box-shadow: 0 0 0 1px var(--linha); padding: 20px 24px; margin: 20px 0; }
+    .cartao p:first-child { margin-top: 0; }
+    .cartao p:last-child { margin-bottom: 0; }
+    .destaque { background: var(--acento-suave); border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+    .destaque p { color: var(--tinta); margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+    th { color: var(--tinta-3); font-weight: 600; font-size: 13px; }
+    td { color: var(--tinta-2); }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .rolagem { overflow-x: auto; }
+    .barras { display: grid; gap: 8px; margin: 16px 0 4px; }
+    .barra { display: grid; grid-template-columns: 190px 1fr 80px; align-items: center; gap: 12px; font-size: 14px; }
+    .barra .trilho { height: 14px; background: var(--superficie-2); border-radius: 3px; overflow: hidden; }
+    .barra .trilho, .barra .cheio { display: block; }
+    .barra .cheio { height: 100%; border-radius: 3px; background: var(--tinta-3); }
+    .barra .cheio.menos { background: var(--acento-medio); }
+    .barra .cheio.fim { background: var(--acento); }
+    .barra .valor { text-align: right; font-variant-numeric: tabular-nums; color: var(--tinta); font-weight: 600; }
+    .legenda { font-size: 13px; color: var(--tinta-3); }
+    ul.limpa { padding-left: 20px; }
+    ul.limpa li { margin: 6px 0; }
+    code { font: 13px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--superficie-2); border-radius: 4px; padding: 1px 5px; color: var(--tinta); }
+    footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--linha); font-size: 13px; color: var(--tinta-3); }
+    @media (max-width: 560px) {
+      .barra { grid-template-columns: 1fr 64px; }
+      .barra .rotulo { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="topo">
+    <a class="marca" href="../inicio">AIM<span>.</span></a>
+    <span class="selo">Dados fictícios</span>
+  </header>
+
+  <p class="sobre">Estudo de caso · projeto de portfólio</p>
+  <h1>Verbas comerciais medidas pelo que trazem de volta</h1>
+  <p class="autor">Por <a href="https://thalesnavarro.com">Thales Navarro</a>: desenho do produto, regras comerciais e modelagem de ROI.</p>
+  <p class="lide">O AIM (Allowance &amp; Incentive Management) é um portal de gestão de verbas comerciais para a Veltra, uma indústria de tintas fictícia que vende para revendas. Ele responde a três perguntas: quanto da verba volta de verdade, onde o dinheiro vaza e quem decide antes de ele sair.</p>
+  <div class="acoes">
+    <a class="botao primario" href="../inicio">Abrir a demonstração (tour de 7 min)</a>
+    <a class="botao secundario" href="#arquitetura">Ver como foi construído</a>
+  </div>
+
+  <div class="numeros" role="list">
+    <div class="numero" role="listitem"><b>R$ 48,2 mi</b><span>em verbas de jan a out de 2026, 9,3% da receita bruta</span></div>
+    <div class="numero" role="listitem"><b>+88%</b><span>ROI ingênuo, o que costuma ir para a apresentação</span></div>
+    <div class="numero" role="listitem"><b class="alerta">+3%</b><span>ROI líquido, depois de antecipação e canibalização</span></div>
+  </div>
+
+  <h2>O problema</h2>
+  <p>Na indústria de bens de consumo, a verba comercial (rebates, promoções, ações de loja, adiantamentos) é uma das maiores linhas entre a receita bruta e a líquida. Mesmo assim, ela costuma ser avaliada pelo volume vendido no período da ação, e não pelo volume <em>novo</em>. Três vazamentos ficam escondidos nessa conta:</p>
+  <ul class="limpa">
+    <li><b>Venda que viria de qualquer jeito.</b> O cliente compraria aquele volume sem a ação.</li>
+    <li><b>Compra antecipada.</b> O cliente aproveita a ação para estocar e compra menos nos meses seguintes.</li>
+    <li><b>Canibalização.</b> A venda extra sai de outro produto do mesmo cliente.</li>
+  </ul>
+  <p>Somam-se a isso adiantamentos que não voltam quando a meta não é batida e comprovantes de execução que ninguém confere. O AIM foi desenhado para tornar cada um desses pontos visível e decidível.</p>
+
+  <h2>A conta que muda a decisão</h2>
+  <p>A promoção AC-00914, de R$ 250 mil na Rede Cor Plena, vendeu 112.000 litros acima do normal. Pelo ROI ingênuo, ela rendeu +180%. Descontando o que foi antecipado e o que saiu de outra linha, sobram 32.000 litros de venda nova, e o ROI líquido é −20%.</p>
+  <div class="cartao" aria-labelledby="cascata-titulo">
+    <p id="cascata-titulo"><b>Do incremental bruto ao líquido, em litros</b></p>
+    <div class="barras">
+      <div class="barra"><span class="rotulo">Acima do volume normal</span><span class="trilho"><span class="cheio" style="width:100%"></span></span><span class="valor">112.000</span></div>
+      <div class="barra"><span class="rotulo">− Compra antecipada</span><span class="trilho"><span class="cheio menos" style="width:50%"></span></span><span class="valor">56.000</span></div>
+      <div class="barra"><span class="rotulo">− Canibalização</span><span class="trilho"><span class="cheio menos" style="width:21.43%"></span></span><span class="valor">24.000</span></div>
+      <div class="barra"><span class="rotulo">= Venda nova</span><span class="trilho"><span class="cheio fim" style="width:28.57%"></span></span><span class="valor">32.000</span></div>
+    </div>
+    <p class="legenda">Margem de contribuição de R$ 6,25 por litro. Ingênuo: (112.000 × 6,25 − 250.000) ÷ 250.000 = +180%. Líquido: (32.000 × 6,25 − 250.000) ÷ 250.000 = −20%.</p>
+  </div>
+  <h3>Como o volume normal é estimado</h3>
+  <ul class="limpa">
+    <li><b>Unidade:</b> cliente × família de produto × mês civil, com litros já líquidos de devolução.</li>
+    <li><b>Volume normal (baseline):</b> média sazonalizada dos 3 meses limpos mais recentes dentro dos 6 anteriores à ação. Mês limpo é o que não teve ação na mesma linha (nem nos 2 meses seguintes a ela) e nenhuma ação em linha irmã. Com menos de 3 meses limpos, a ação fica sem medição, em vez de ganhar um número inventado.</li>
+    <li><b>Compra antecipada:</b> as quedas abaixo do volume normal nos 2 meses seguintes ao fim da ação.</li>
+    <li><b>Canibalização:</b> a queda das outras famílias do mesmo cliente durante a ação.</li>
+    <li><b>Grupo de controle:</b> com pelo menos 5 clientes pareados (mesmo segmento, canal e porte entre 50% e 150%), o incremental é ajustado por diferença-em-diferenças.</li>
+  </ul>
+
+  <h2>Nem toda verba se mede por ROI</h2>
+  <p>Cobrar ROI de promoção de um rebate de meta ou de uma compra de dados gera números sem sentido. Cada tipo de verba tem a sua lógica de medição:</p>
+  <div class="rolagem">
+    <table>
+      <thead><tr><th scope="col">Como é medida</th><th scope="col">Tipos de verba</th><th scope="col">Métrica principal</th></tr></thead>
+      <tbody>
+        <tr><td>Retorno da ação (ROI)</td><td>Co-Op de marketing, Verba de promoção, Remarcação de preço, Ponto extra e exposição, Inauguração de loja, Entrada de produto</td><td>ROI líquido</td></tr>
+        <tr><td>Custo por litro novo</td><td>Rebate, Prebate, Crescimento de volume</td><td>Custo por litro incremental e deadweight (volume que viria sem a campanha)</td></tr>
+        <tr><td>Conformidade e recuperação</td><td>Proteção de preço, Compensação por entrega (OTIF)</td><td>Valor disputado e recuperado</td></tr>
+        <tr><td>Valor dos dados comprados</td><td>Compra de dados de venda</td><td>Meses com arquivo no prazo e uso do dado</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Exemplo: no rebate de volume do 3º trimestre, um atacado recebeu R$ 91,8 mil e comprou só 1,2% a mais. Como 98,8% do volume viria sem a campanha, cada litro novo custou R$ 51,00.</p>
+
+  <h2>Previsão antes do dinheiro sair</h2>
+  <p>Toda ação medida por ROI recebe uma previsão na criação, e a aprovação já a vê. O modelo estima separadamente cada componente (aumento de volume, compra antecipada e canibalização) com efeitos mistos: o cliente com histórico pesa a própria experiência, e o cliente novo herda a média. Com 2.000 simulações, o portal mostra o valor provável, a faixa de 80% (calibrada por ajuste conformal no teste fora da amostra) e a chance de prejuízo.</p>
+  <div class="destaque">
+    <p>Um vendedor pediu R$ 180 mil de Co-Op para um home center. A previsão deu −95% no cenário provável, com toda a faixa abaixo de zero e confiança baixa: perda provável de R$ 171 mil. A Diretoria devolve o pedido e sugere uma ação menor, que se paga.</p>
+  </div>
+
+  <h2>Controles: onde o dinheiro vaza</h2>
+  <ul class="limpa">
+    <li><b>Alçadas:</b> o tipo de verba define quem aprova; acima de R$ 20 mil entra o Gerente Sênior; acima de R$ 100 mil, Controller e Diretoria.</li>
+    <li><b>Comprovante conferido:</b> foto repetida entre lojas ou tirada a mais de 5 km da loja vira sinal de auditoria, e o pagamento fica retido até Finanças decidir.</li>
+    <li><b>Adiantamentos (prebates):</b> ganho = adiantado × atingimento (até 100%); a diferença é saldo a devolver, acompanhado até a marcação de Finanças.</li>
+    <li><b>Auditoria por score:</b> os casos são ordenados pela força dos sinais e pelo valor em risco.</li>
+  </ul>
+  <p>No tour da demonstração, três casos somam <b>R$ 156 mil</b> a recuperar ou retidos (um prebate de R$ 112 mil sem cláusula de devolução, uma foto repetida de R$ 12 mil e uma foto a 83,2 km da loja, de R$ 32 mil), além dos R$ 171 mil de perda evitada no Co-Op.</p>
+
+  <h2>O mesmo dado, quatro lentes</h2>
+  <p>A demonstração mostra o portal por quatro pessoas: Diretoria, Finanças, Vendedor e o Parceiro (a revenda), este no celular. O vendedor vê a próxima ação concreta para cada cliente ("faltam 476 L no ritmo atual para subir de nível"); o parceiro vê a própria meta e o que ganha ao bater, sem margem da indústria, sem dados de outros clientes e sem os sinais de auditoria, para não aprender a contorná-los.</p>
+
+  <h2 id="arquitetura">Como foi construído</h2>
+  <div class="rolagem">
+    <table>
+      <tbody>
+        <tr><th scope="row">Front</th><td>React, TypeScript e Vite; Tailwind e Radix; TanStack Query e Table; ECharts e Recharts</td></tr>
+        <tr><th scope="row">Banco (versão completa)</th><td>Supabase local (Postgres). Regras de cálculo em views e funções SQL; a separação por papel é garantida por Row Level Security, testada por persona</td></tr>
+        <tr><th scope="row">Motor e previsão</th><td>Python (numpy, pandas, statsmodels): ROI, segmentação, campanhas, carteira, alçadas e o modelo de previsão, com testes de contas feitas à mão (pasta <code>calculo/</code>)</td></tr>
+        <tr><th scope="row">Dados</th><td>Base sintética gerada em Python com semente fixa: clientes, vendedores, produtos, pedidos de jan/2024 a nov/2026, campanhas e ações. Os casos do tour foram plantados e conferidos</td></tr>
+        <tr><th scope="row">Esta demonstração</th><td>Site estático, sem banco. Um robô entra como cada persona no portal ligado ao banco e grava a resposta exata de cada consulta que as telas fazem; no site, o cliente de dados devolve essas respostas. Assim os números do site são os do banco, com a mesma separação por papel</td></tr>
+        <tr><th scope="row">Testes</th><td>Playwright: todas as telas e links dos 4 perfis (585 verificações), o tour com os números (37) e a camada de boas-vindas. Pytest: 88 testes do motor e da previsão</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Limites desta versão</h2>
+  <ul class="limpa">
+    <li>Todos os nomes, números e empresas são fictícios. As regras de negócio foram desenhadas para a demonstração e são calibráveis.</li>
+    <li>O site estático mostra os dados gravados. Só as decisões do tour (devolver ou aprovar o Co-Op, decidir as evidências suspeitas, marcar o prebate, decidir o caso de auditoria) são simuladas; as demais ações avisam que não alteram os dados.</li>
+    <li>A versão completa tem mais módulos (política comercial, máquinas tintométricas, planos conjuntos com clientes, calendário). A demonstração mostra só o que o tour usa.</li>
+  </ul>
+
+  <h2>O que eu faria a seguir</h2>
+  <ul class="limpa">
+    <li>Ligar o portal aos sistemas reais da empresa (ERP e vendas no varejo), com as mesmas regras de cálculo.</li>
+    <li>Rodar as ações maiores com grupo de controle desenhado antes, para o ROI líquido depender menos da estimativa do volume normal.</li>
+    <li>Acompanhar a perda evitada pelas devoluções da Diretoria ao longo do ano.</li>
+  </ul>
+
+  <div class="acoes">
+    <a class="botao primario" href="../inicio">Abrir a demonstração</a>
+  </div>
+
+  <footer>
+    AIM · Allowance &amp; Incentive Management. Projeto de portfólio de <a href="https://thalesnavarro.com">Thales Navarro</a>, com dados sintéticos; a Veltra e todos os clientes, vendedores e marcas citados são fictícios.
+  </footer>
+</main>
+</body>
+</html>

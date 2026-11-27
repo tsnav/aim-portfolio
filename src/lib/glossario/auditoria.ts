@@ -1,0 +1,206 @@
+/**
+ * Dicas da área auditoria (revisão de telas, 10/11/2026). Toda chave nova leva o contexto "auditoria|" ou um
+ * subcontexto "auditoria-x|" quando o mesmo rótulo muda de sentido dentro da área. Textos escritos a partir de
+ * src/dados/auditoria.ts, das telas e das views v_f6_anomalia, v_p1_geotag_sinal e fn_f6_score_vendedores.
+ */
+export const AUDITORIA: Record<string, string> = {
+  // ------------------------------------------------------------ Riscos: cabeçalho e KPIs
+  'auditoria|Riscos e anomalias': 'Fila de casos de auditoria: sinais de suspeita de fraude ou inconsistência em ações, prebates e máquinas, ordenados pelo score de risco. Quem decide é o Controller.',
+  'auditoria|Casos abertos': 'Casos de auditoria ainda sem decisão final. O rodapé mostra quantos aguardam a Diretoria ou, sem nenhum, quantos estão em análise. Conta: casos com status aberto ou em análise, na sua visão.',
+  'auditoria|Valor em risco': 'Dinheiro exposto nos casos ainda sem decisão. O rodapé mostra o valor retido até a decisão ou o maior caso. Conta: soma do valor em risco de cada caso aberto ou em análise.',
+  'auditoria|Retido até a decisão': 'Valor de ações com evidência suspeita que fica fora da extração para nota de crédito até o Controller decidir. Conta: soma do valor retido das evidências, nos casos abertos com ação ligada.',
+  'auditoria|Vence em 7 dias': 'Casos abertos cujo prazo cai de hoje (08/11/2026) até 7 dias à frente. O rodapé soma o valor em risco deles e mostra o último prazo. Conta: casos com prazo entre 0 e 7 dias.',
+  'auditoria|Evitado desde jan/2025': 'Dinheiro que não saiu ou voltou por decisão de auditoria. Conta: valor evitado (retido na extração ou ação cancelada) mais valor recuperado (compensado em verba), nos casos decididos desde 01/01/2025.',
+
+  // ------------------------------------------------------------ Riscos: filas
+  'auditoria|Filas por tipo de risco': 'Um caminho por regra de suspeita. Cada aba mostra os casos abertos daquela regra; a de evidência inválida mostra os casos já confirmados, que não ficam abertos.',
+  'auditoria|Fila em risco': 'Casos abertos desta regra. Conta: quantidade de casos abertos ou em análise do tipo e soma do valor em risco deles.',
+  'auditoria|Fila confirmados': 'Casos de evidência inválida já decididos e não descartados. Conta: quantidade de casos e soma do valor evitado mais o valor recuperado.',
+  'auditoria|Regra da fila': 'Condição que abre o caso desta fila. É o sinal forte do score, que vale 60 pontos.',
+  'auditoria|Maior caso': 'Caso da fila com o maior score; no empate, o de maior valor em risco. O link abre o caso.',
+
+  // ------------------------------------------------------------ Riscos: rankings
+  'auditoria|Rankings de risco': 'Os mesmos casos vistos por item, por cliente e por vendedor. Itens e clientes usam todos os filtros e, sem filtro de situação, só os casos abertos; vendedores usam só região e vendedor.',
+  'auditoria|Itens por score': 'Casos que passam nos filtros, do maior score para o menor. Linha destacada vence em até 7 dias. Conta: quantidade de casos e soma do valor em risco deles.',
+  'auditoria|Cliente lidera': 'Cliente com o maior score entre os que têm caso aberto nos filtros. O score do cliente é o maior score entre os itens abertos dele.',
+  'auditoria|Vendedores com score alto': 'Vendedores com score de 60 ou mais, entre os da sua visão. O vendedor não vê o próprio score.',
+  'auditoria|em extração': 'O item já está num lote de extração, aguardando a nota de crédito. Ainda dá para reter antes da emissão.',
+
+  // ------------------------------------------------------------ Riscos: histograma e como calculamos
+  'auditoria|Distribuição do score': 'Quantos casos caem em cada faixa de score, com os filtros do ranking. O título conta os casos com score 80 ou mais.',
+  'auditoria|Faixa Alto': 'Score de 60 ou mais: abre caso para decisão do Controller.',
+  'auditoria|Faixa Médio': 'Score de 30 a 59: vai para a fila de revisão.',
+  'auditoria|Faixa Baixo': 'Score abaixo de 30: fica só registrado.',
+  'auditoria|Como o score é montado': 'Regras do score de risco por item, por cliente e por vendedor, e das contas de retido e evitado usadas nesta tela.',
+  'auditoria-histograma|Score': 'Intervalo de score do caso, de 0 a 100.',
+  'auditoria-histograma|Faixa': 'Faixa do intervalo: Alto a partir de 60, Médio de 30 a 59, Baixo abaixo de 30.',
+  'auditoria-histograma|Casos': 'Quantidade de casos com score dentro do intervalo, com os filtros do ranking.',
+  'auditoria-histograma|0 a 29': 'Casos de score baixo: só registro.',
+  'auditoria-histograma|30 a 59': 'Casos de score médio: fila de revisão.',
+  'auditoria-histograma|60 a 69': 'Casos de score alto: só o sinal forte, sem pontos extras.',
+  'auditoria-histograma|70 a 79': 'Casos de score alto: sinal forte mais 10 pontos, de valor entre R$ 20 mil e R$ 100 mil, de prazo ou de cliente.',
+  'auditoria-histograma|80 a 89': 'Casos de score alto: sinal forte mais 20 pontos de valor, prazo ou cliente.',
+  'auditoria-histograma|90 a 100': 'Casos de score alto: sinal forte mais 30 ou 40 pontos de valor, prazo e cliente. O score para em 100.',
+
+  // ------------------------------------------------------------ Selos de score e situação
+  'auditoria|Score Alto': 'Score de risco do item, de 0 a 100, gravado no caso e não recalculado. Alto: 60 ou mais. Conta: 60 do sinal forte, mais 10 ou 20 pelo valor, mais 10 pelo prazo, mais 10 pela classe de risco do cliente.',
+  'auditoria|Score Médio': 'Score de risco de 30 a 59: o caso vai para a fila de revisão. Conta: soma dos pontos dos sinais, até 100.',
+  'auditoria|Score Baixo': 'Score de risco abaixo de 30: o sinal fica só registrado. Conta: soma dos pontos dos sinais, até 100.',
+  'auditoria|Aguardando Controller': 'Caso aberto, ainda sem decisão. O Controller confirma e recupera, confirma sem recuperação ou descarta, sempre com motivo.',
+  'auditoria|Em análise · aguardando Controller': 'Caso em análise e ainda sem decisão final: o Controller começou a olhar ou a Diretoria devolveu a decisão. Se houver evidência suspeita, o valor da ação segue retido.',
+  'auditoria|Aguardando Diretoria': 'O Controller decidiu, mas validou o item original; a decisão só vale depois que a Diretoria confirma ou devolve com motivo.',
+  'auditoria|Aberto': 'Caso aberto pela regra de auditoria, ainda sem decisão do Controller.',
+  'auditoria|Confirmado': 'A irregularidade foi confirmada sem recuperação: o valor fica registrado como perda, ou já tinha sido evitado antes do pagamento. O caso está fechado.',
+  'auditoria|Descartado': 'O sinal não se confirmou. O caso fecha sem efeito na nota de crédito.',
+  'auditoria|Recuperado': 'Irregularidade confirmada e todo o valor em risco volta, retido na extração, compensado em verba futura ou com a ação cancelada. O caso está fechado.',
+  'auditoria|Recuperado em parte': 'Irregularidade confirmada com recuperação menor que o valor em risco. A diferença fica como perda. O caso está fechado.',
+
+  // ------------------------------------------------------------ Sinais do score (chips)
+  'auditoria|Sinal geotag_distante': 'Sinal forte, 60 pontos: a geotag da foto fica a mais de 5 km da loja ou a data da foto cai fora da janela da ação.',
+  'auditoria|Sinal evidencia_repetida': 'Sinal forte, 60 pontos: a mesma imagem aparece em outra ação, com nota de conformidade abaixo de 50.',
+  'auditoria|Sinal queda_apos_apuracao': 'Sinal forte, 60 pontos: os litros do mês seguinte ficaram mais de 10% abaixo do mesmo mês do ano anterior, sinal de compra antecipada para bater a meta.',
+  'auditoria|Sinal prebate_sem_devolucao': 'Sinal forte, 60 pontos: clawback de prebate com saldo a devolver há mais de 60 dias, sem marcação de devolvido.',
+  'auditoria|Sinal base_paralela': 'Sinal forte, 60 pontos: a loja comprou menos de 0,90 litro de base da Veltra por litro tingido na máquina, por 2 meses seguidos.',
+  'auditoria|Sinal evidencia_invalida': 'Sinal forte, 60 pontos: evidência recusada por fraude ou invalidez na Central de Evidências.',
+  'auditoria|Sinal valor': 'Pontos pelo valor em risco: mais 10 de R$ 20 mil a R$ 100 mil, mais 20 acima de R$ 100 mil.',
+  'auditoria|Sinal prazo': 'Mais 10 pontos quando o prazo do caso caía em até 7 dias: contado a partir de 08/11/2026 nos casos abertos e da data da detecção nos já decididos.',
+  'auditoria|Sinal cliente_risco': 'Mais 10 pontos quando o cliente está na classe de crédito 5 ou 6.',
+
+  // ------------------------------------------------------------ Ranking de itens
+  'auditoria-item|Caso': 'Código do caso de auditoria e o tipo de risco que o abriu. O clique na linha abre o caso.',
+  'auditoria-item|Cliente': 'Loja ligada ao caso, com o vendedor da conta e a região.',
+  'auditoria-item|Score': 'Score de risco do caso, de 0 a 100, com a faixa, gravado no caso. Conta: sinal forte 60, mais valor, prazo e classe de crédito do cliente, até 100.',
+  'auditoria-item|Valor em risco': 'Quanto pode sair ou já saiu indevidamente. Conta: valor retido da evidência (foto), valor da ação (queda ou evidência inválida), saldo a devolver (prebate) ou ressarcimento pago (base paralela).',
+  'auditoria-item|Retido': 'Valor da ação segurado fora da extração para nota de crédito até a decisão. Conta: soma do valor retido das evidências da ação, só em caso aberto.',
+  'auditoria-item|Prazo': 'Data-limite do caso: decisão do Controller ou data em que a nota de crédito pode sair. Fechado ou sem prazo aparece em cinza.',
+  'auditoria-item|Situação': 'Com quem está o caso agora: Controller, Diretoria, ou a decisão final já tomada.',
+
+  // ------------------------------------------------------------ Ranking de clientes
+  'auditoria-cliente|Cliente': 'Loja com ao menos um caso aberto nos filtros, com a região. O link abre a ficha do cliente.',
+  'auditoria-cliente|Score do cliente': 'Risco do cliente. Com score igual, vem antes o cliente com mais valor em risco somado. Conta: maior score entre os casos abertos dele.',
+  'auditoria-cliente|Maior risco': 'Tipo do caso aberto de maior score do cliente.',
+  'auditoria-cliente|Casos': 'Quantidade de casos abertos do cliente, com os filtros.',
+  'auditoria-cliente|Valor em risco': 'Dinheiro exposto no cliente. Conta: soma do valor em risco dos casos abertos dele, com os filtros.',
+
+  // ------------------------------------------------------------ Ranking de vendedores
+  'auditoria-vendedor|Vendedor': 'Vendedor da sua visão, com a região. O score não aparece para o próprio vendedor.',
+  'auditoria-vendedor|Score': 'Risco do vendedor, de 0 a 100. Conta: pontos por recusas (até 30), mais pontos por casos da conta (até 40), mais 30 se a margem incremental ficou abaixo da verba.',
+  'auditoria-vendedor|Recusas por evidência inválida': 'Evidências das ações do vendedor recusadas por evidência inválida desde 01/01/2025. Conta: 10 pontos por recusa, até 30; os pontos ficam entre parênteses.',
+  'auditoria-vendedor|Casos da conta': 'Casos abertos ou confirmados nos clientes do vendedor, fora os de evidência inválida e os descartados. Conta: 20 pontos por caso, até 40.',
+  'auditoria-vendedor|Margem incremental x verba': 'Margem incremental gerada contra a verba usada pelo vendedor, de jan a out 2026, na base de Verbas, Vendedores. Conta: mais 30 pontos se a margem incremental ficou abaixo da verba.',
+
+  // ------------------------------------------------------------ Caso: cabeçalho
+  'auditoria|Caso de auditoria': 'Caso aberto por uma regra de suspeita, com o tipo de risco. Aqui o Controller confirma, descarta ou recupera, com a prova ao lado.',
+  'auditoria|Valor em risco do caso': 'Quanto pode sair ou já saiu indevidamente neste caso. É também o teto do valor a recuperar.',
+  'auditoria|Prazo do caso': 'Data-limite do caso: decisão do Controller ou data em que a nota de crédito pode sair. Sem prazo quando a regra não tem data.',
+  'auditoria|Detectado em': 'Data em que a regra de auditoria abriu o caso.',
+  'auditoria|Itens ligados': 'Cliente, ação, prebate, claim, máquina e saída para NC ligados ao caso. Cada link abre o item, se estiver no seu acesso.',
+  'auditoria|fora do seu acesso': 'O seu perfil não abre esta tela; o item continua visível só como referência.',
+  'auditoria|Linha do tempo': 'Eventos do caso e dos itens de origem, em ordem, com quem fez e quando, montados das tabelas de origem e da trilha de auditoria.',
+  'auditoria-ligado|Cliente': 'Loja do caso, com cidade e UF.',
+  'auditoria-ligado|Ação': 'Ação comercial de origem do caso, com o tipo de verba.',
+  'auditoria-ligado|Prebate': 'Prebate da ação, com o saldo a devolver acompanhado em Verbas.',
+  'auditoria-ligado|Claim': 'Claim de origem do caso.',
+  'auditoria-ligado|Máquina': 'Máquina tintométrica de origem do caso de base paralela.',
+  'auditoria-ligado|Saída para NC': 'Agreement de Operações do item e, quando houver, o lote de extração que aguarda a nota de crédito.',
+
+  // ------------------------------------------------------------ Caso: decisão
+  'auditoria|Decisão': 'Resultado do caso: o que foi decidido, por quem e quando, com a forma e o valor de recuperação quando houver.',
+  'auditoria|Sua decisão': 'Só o Controller decide. Se o Controller validou o item original, a decisão vai para a Diretoria confirmar.',
+  'auditoria|Confirme a decisão do Controller': 'O Controller validou o item original e não decide sozinho. A Diretoria confirma a decisão ou devolve ao Controller com motivo.',
+  'auditoria|Aguardando a Diretoria': 'A decisão do Controller espera a confirmação da Diretoria, porque o Controller validou o item original.',
+  'auditoria|Confirmar e recuperar': 'Confirma a irregularidade e registra como o dinheiro volta. Reter ou cancelar conta como valor evitado; compensar em verba conta como recuperado.',
+  'auditoria|Confirmar sem recuperação': 'Confirma a irregularidade; o valor não volta e fica registrado como perda.',
+  'auditoria|Descartar': 'O sinal não se confirmou; o caso fecha sem efeito na nota de crédito.',
+  'auditoria|Forma de recuperação': 'Como o dinheiro volta: reter na extração para nota de crédito, compensar em verba futura ou cancelar a ação. A sugestão inicial depende do tipo de caso.',
+  'auditoria|Valor a recuperar (R$)': 'Quanto volta, acima de zero e até o valor em risco. Igual ao valor em risco fecha como recuperado; menor fecha como recuperado em parte.',
+  'auditoria|Motivo': 'Justificativa da decisão, obrigatória, até 500 caracteres. Entra na trilha de auditoria.',
+  'auditoria-decisao|Decisão': 'O que o Controller decidiu: confirmar e recuperar, confirmar sem recuperação ou descartar.',
+  'auditoria-decisao|Forma': 'Como o dinheiro volta: retido na extração, compensado em verba futura ou com a ação cancelada.',
+  'auditoria-decisao|Valor': 'Valor que volta. Conta: no caso decidido, valor evitado mais valor recuperado; aguardando a Diretoria, o valor proposto pelo Controller.',
+  'auditoria-decisao|Motivo': 'Justificativa registrada com a decisão, também gravada na trilha de auditoria.',
+
+  // ------------------------------------------------------------ Caso: evidências
+  'auditoria|Onde e quando a foto foi tirada': 'Leitura da geotag da foto de evidência contra o endereço da loja e a janela da ação. Só os perfis de controle veem.',
+  'auditoria|A mesma foto em duas ações': 'A assinatura da imagem desta evidência é igual à de outra ação. As duas aparecem lado a lado.',
+  'auditoria|Apuração e o mês seguinte': 'Números da apuração do rebate e os litros do mês seguinte ao fim da ação, comparados com o mesmo mês do ano anterior.',
+  'auditoria|Prebate e saldo a devolver': 'Situação do prebate do caso. Conta: quanto foi adiantado, quanto o cliente ganhou pelo realizado e quanto ainda deve devolver.',
+  'auditoria|Compra de base ÷ uso da máquina': 'Litros de base comprados da Veltra contra litros tingidos na máquina, mês a mês. Abaixo de 0,90 sugere base de outra marca.',
+  'auditoria|Evidência recusada': 'Evidência recusada na Central de Evidências, com o motivo registrado.',
+  'auditoria|Esta ação': 'Evidência da ação deste caso.',
+  'auditoria|Outra ação': 'Ação onde a mesma imagem já tinha aparecido.',
+  'auditoria|Evidência do caso': 'Foto de evidência da ação deste caso, com a leitura da Central de Evidências.',
+  'auditoria|Motivo registrado na Central de Evidências': 'Texto de quem analisou a evidência na Central de Evidências ao marcar suspeita ou recusar.',
+  'auditoria|A geotag da foto também não confere': 'Além da foto repetida, a geotag fica a mais de 5 km da loja ou a data cai fora da janela da ação.',
+  'auditoria-ev|Cliente': 'Loja dona da ação da evidência.',
+  'auditoria-ev|Ação': 'Código e valor da ação comprovada pela foto.',
+  'auditoria-ev|Loja em': 'Cidade da loja e cidade onde a foto foi tirada, pela geotag.',
+  'auditoria-ev|Vendedor': 'Vendedor da conta da ação.',
+  'auditoria-ev|Assinatura': 'Início da assinatura (hash) da imagem. Assinaturas iguais indicam a mesma foto.',
+  'auditoria-ev|Nota': 'Nota de conformidade da evidência, de 0 a 100, dada na Central de Evidências. Abaixo de 50 conta para a regra de evidência repetida.',
+  'auditoria-ev|Situação': 'Estado da evidência na Central de Evidências.',
+  'auditoria-ev|Suspeita': 'A evidência levantou suspeita e o valor da ação fica retido até a decisão.',
+  'auditoria-ev|Recusada': 'A evidência foi recusada; a ação não segue para a nota de crédito.',
+  'auditoria-ev|Aceita': 'A evidência foi aceita; a ação pode seguir para a nota de crédito.',
+  'auditoria-ev|Em análise': 'A evidência foi enviada e aguarda a análise.',
+  'auditoria-ev|Ajuste pedido': 'A evidência voltou ao cliente para ajuste antes de nova análise.',
+  'auditoria-ev|Pendente de envio': 'O cliente ainda não enviou a evidência.',
+
+  // ------------------------------------------------------------ Caso: queda após apuração
+  'auditoria-queda|Conta': 'Etapas da conta do caso, da apuração ao mês seguinte.',
+  'auditoria-queda|Valor': 'Resultado de cada etapa da conta.',
+  'auditoria-queda|Apurado em': 'Data da apuração do rebate e litros realizados no período da ação.',
+  'auditoria-queda|Atingimento da meta': 'Quanto da meta de litros o cliente cumpriu na apuração. Conta: litros realizados divididos pela meta.',
+  'auditoria-queda|Rebate apurado': 'Rebate ganho na apuração. Conta: taxa efetiva vezes o faturamento do período.',
+  'auditoria-queda|Litros no mês seguinte': 'Litros faturados ao cliente no mês seguinte ao fim da ação.',
+  'auditoria-queda|Mesmo mês do ano anterior': 'Litros faturados ao cliente no mesmo mês, um ano antes. É a base de comparação.',
+  'auditoria-queda|Variação': 'Mudança dos litros do mês seguinte contra o ano anterior. Abaixo de menos 10% abre o caso. Conta: litros do mês dividido pelos do ano anterior, menos 1.',
+
+  // ------------------------------------------------------------ Caso: prebate
+  'auditoria-prebate|Conta': 'Etapas da conta do prebate.',
+  'auditoria-prebate|Valor': 'Resultado de cada etapa da conta.',
+  'auditoria-prebate|Adiantado': 'Valor pago ao cliente no início do prebate, antes de o volume acontecer.',
+  'auditoria-prebate|Atingimento': 'Quanto da meta de litros o cliente cumpriu. Conta: litros realizados divididos pela meta de litros.',
+  'auditoria-prebate|Ganho pelo realizado': 'Parte do adiantado que o cliente ganhou pelo volume que de fato fez.',
+  'auditoria-prebate|Saldo a devolver': 'Clawback calculado pelo sistema; a devolução acontece fora do portal. Conta: adiantado menos o ganho pelo realizado.',
+  'auditoria-prebate|Já devolvido': 'Valor que o Controller marcou como devolvido pelo cliente.',
+
+  // ------------------------------------------------------------ Caso: base paralela
+  'auditoria-base|Mês': 'Mês fechado da leitura da máquina, nos últimos meses antes do atual.',
+  'auditoria-base|Base comprada': 'Litros de base que a loja comprou da Veltra no mês.',
+  'auditoria-base|Litros tingidos': 'Litros tingidos na máquina no mês, pela telemetria.',
+  'auditoria-base|Compra ÷ uso': 'Base comprada por litro tingido. Abaixo de 0,90 a máquina tinge mais do que a loja compra. Conta: base comprada dividida por litros tingidos.',
+  'auditoria-base|Ressarcimento pago': 'Valor pago pela Veltra à loja no mês pela máquina. O total dos meses abaixo de 0,90 aparece abaixo da tabela.',
+
+  // ------------------------------------------------------------ Esquema da geotag
+  'auditoria-geotag|Ponto': 'Loja ou local da foto.',
+  'auditoria-geotag|Cidade': 'Cidade da loja e cidade onde a foto foi tirada.',
+  'auditoria-geotag|Latitude': 'Latitude do cadastro da loja ou da geotag da foto.',
+  'auditoria-geotag|Longitude': 'Longitude do cadastro da loja ou da geotag da foto.',
+  'auditoria-geotag|Loja': 'Posição da loja pelo cadastro de endereço.',
+  'auditoria-geotag|Foto': 'Posição gravada no arquivo da foto (geotag).',
+  'auditoria-geotag|Distância': 'Distância em linha reta entre a foto e a loja. Acima de 5 km é sinal forte de suspeita.',
+  'auditoria-geotag|Data da foto': 'Data gravada no arquivo da foto. Fora do início e fim da ação é sinal de suspeita.',
+  'auditoria-geotag|Janela da ação': 'Início e fim da ação. A foto precisa ter sido tirada dentro desse período.',
+  'auditoria-geotag|Retido': 'Valor da ação fora da extração para nota de crédito até a decisão do Controller.',
+
+  // ------------------------------------------------------------ Trilha
+  'auditoria-trilha|Trilha de auditoria': 'Registro de quem fez o quê, quando e com qual motivo. É somente inclusão: nenhuma linha muda ou some depois de gravada.',
+  'auditoria-trilha|Eventos': 'Eventos da trilha que passam nos filtros, do mais recente para o mais antigo. Conta: total de linhas no banco com os filtros; a tela mostra 25 por página.',
+  'auditoria-trilha|Data e hora': 'Momento do evento, no horário de Brasília.',
+  'auditoria-trilha|Ator': 'Pessoa que fez a ação, com o perfil dela no portal.',
+  'auditoria-trilha|Evento': 'O que aconteceu e em qual item (ação, claim, evidência, caso, JBP), com o código.',
+  'auditoria-trilha|Valor': 'Valor em reais ligado ao evento, como o valor do item ou da recuperação. Vazio quando o evento não tem valor.',
+  'auditoria-trilha|Antes → depois': 'Até 3 campos que mudaram com o evento, com o valor anterior e o novo. O detalhe completo abre no clique.',
+  'auditoria-trilha|Motivo': 'Justificativa escrita por quem fez a ação, quando houver.',
+  'auditoria-trilha|Origem': 'De onde veio a linha: histórico da base, demonstração ou rotina do sistema.',
+  'auditoria-trilha|Histórico': 'Evento da base histórica carregada no portal.',
+  'auditoria-trilha|Demonstração': 'Evento gravado durante a demonstração, por uma ação feita no portal.',
+  'auditoria-trilha|Sistema': 'Evento gravado por rotina automática do portal, sem uma pessoa por trás.',
+  'auditoria-trilha|sem mudança de estado': 'O evento foi registrado sem alterar nenhum campo do item.',
+  'auditoria-trilha|Entidade': 'Tipo de item afetado pelo evento, com o código.',
+  'auditoria-trilha|Antes e depois': 'Todos os campos gravados no evento, com o valor anterior e o novo. Os que mudaram aparecem destacados.',
+  'auditoria-trilha|Campo': 'Nome do campo gravado no evento.',
+  'auditoria-trilha|Antes': 'Valor do campo antes do evento.',
+  'auditoria-trilha|Depois': 'Valor do campo depois do evento.',
+}
