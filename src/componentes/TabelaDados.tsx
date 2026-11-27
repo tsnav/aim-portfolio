@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Download, Search } from 'lucide-react'
 import { cx } from './base'
+import { tr } from '@/lib/idioma'
 import { Dica, textoDaDica, type FonteDica } from './Dica'
 
 /** `dica`: texto da dica do cabeçalho; sem ela, a dica vem do glossário pelo texto do cabeçalho. */
@@ -37,7 +38,7 @@ function csv<T>(linhas: T[], colunas: Coluna<T>[]): string {
 }
 
 export function TabelaDados<T>({
-  dados, colunas, rotulo, aoClicarLinha, linhaDestacada, busca = true, placeholderBusca = 'Buscar na tabela',
+  dados, colunas, rotulo, aoClicarLinha, linhaDestacada, busca = true, placeholderBusca = tr('Buscar na tabela', 'Search the table'),
   porPagina = 12, ordemInicial = [], arquivo, compacta, rodape, vazio, contexto,
 }: TabelaDadosProps<T>) {
   const idDica = useId()
@@ -86,14 +87,14 @@ export function TabelaDados<T>({
           )}
           {exportavel && (
             <button type="button" onClick={exportar} className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-sm px-3 text-[13px] font-semibold text-tinta-2 hover:bg-superficie-2 hover:text-tinta">
-              <Download aria-hidden className="h-4 w-4" />Exportar CSV
+              <Download aria-hidden className="h-4 w-4" />{tr('Exportar CSV', 'Export CSV')}
             </button>
           )}
         </div>
       )}
       {/* região rolável focável: quem usa teclado consegue rolar a tabela larga na horizontal */}
-      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`${rotulo} (tabela rolável)`}>
-        {aoClicarLinha && <span id={idDica} className="sr-only">Enter abre o detalhe</span>}
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={tr(`${rotulo} (tabela rolável)`, `${rotulo} (scrollable table)`)}>
+        {aoClicarLinha && <span id={idDica} className="sr-only">{tr('Enter abre o detalhe', 'Press Enter to open details')}</span>}
         <table aria-label={rotulo} className="w-full border-collapse text-[14px]">
           <thead>
             {tabela.getHeaderGroups().map((g) => (
@@ -147,17 +148,17 @@ export function TabelaDados<T>({
           </tbody>
         </table>
       </div>
-      {total === 0 && <div className="pt-4">{vazio ?? <p className="text-[13px] text-tinta-2">Nenhuma linha com estes filtros.</p>}</div>}
+      {total === 0 && <div className="pt-4">{vazio ?? <p className="text-[13px] text-tinta-2">{tr('Nenhuma linha com estes filtros.', 'No rows match these filters.')}</p>}</div>}
       <div className="mt-3 flex flex-wrap items-center gap-3 text-[13px] text-tinta-3">
-        <span role="status" className="num">{total > 0 ? `Mostrando ${inicio} a ${fim} de ${total}` : ''}</span>
+        <span role="status" className="num">{total > 0 ? tr(`Mostrando ${inicio} a ${fim} de ${total}`, `Showing ${inicio} to ${fim} of ${total}`) : ''}</span>
         {rodape}
         {tabela.getPageCount() > 1 && (
           <span className="ml-auto flex items-center gap-1">
             <button type="button" disabled={!tabela.getCanPreviousPage()} onClick={() => tabela.previousPage()}
-              className="h-8 rounded-sm px-3 font-semibold text-tinta-2 hover:bg-superficie-2 disabled:opacity-40">Anterior</button>
-            <span className="num px-1">Página {pagina.pageIndex + 1} de {tabela.getPageCount()}</span>
+              className="h-8 rounded-sm px-3 font-semibold text-tinta-2 hover:bg-superficie-2 disabled:opacity-40">{tr('Anterior', 'Previous')}</button>
+            <span className="num px-1">{tr(`Página ${pagina.pageIndex + 1} de ${tabela.getPageCount()}`, `Page ${pagina.pageIndex + 1} of ${tabela.getPageCount()}`)}</span>
             <button type="button" disabled={!tabela.getCanNextPage()} onClick={() => tabela.nextPage()}
-              className="h-8 rounded-sm px-3 font-semibold text-tinta-2 hover:bg-superficie-2 disabled:opacity-40">Próxima</button>
+              className="h-8 rounded-sm px-3 font-semibold text-tinta-2 hover:bg-superficie-2 disabled:opacity-40">{tr('Próxima', 'Next')}</button>
           </span>
         )}
       </div>

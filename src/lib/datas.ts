@@ -1,9 +1,10 @@
 /** Datas fixas do mockup: "hoje" é 08/11/2026 e o período padrão é jan a out/2026. */
+import { tr } from './idioma'
 
 export const HOJE = '2026-11-08'
 export const PERIODO_INICIO = '2026-01-01'
 export const PERIODO_FIM = '2026-10-31'
-export const PERIODO_ROTULO = 'Jan a Out 2026'
+export const PERIODO_ROTULO = tr('Jan a Out 2026', 'Jan to Oct 2026')
 export const CAMPANHA_ATIVA = 'q4-2026-volume-premium'
 
 const DIA_MS = 86_400_000
@@ -31,12 +32,12 @@ export interface Prazo {
 
 /** Texto de SLA a partir da data-limite: "vence hoje", "vence em 2 dias", "atrasado 1 dia". */
 export function prazoSla(limite: string | null | undefined): Prazo {
-  if (!limite) return { texto: 'sem prazo', nivel: 'neutro' }
+  if (!limite) return { texto: tr('sem prazo', 'no due date'), nivel: 'neutro' }
   const d = diasEntre(HOJE, limite)
-  if (d < 0) return { texto: `atrasado ${-d} ${d === -1 ? 'dia' : 'dias'}`, nivel: 'critico' }
-  if (d === 0) return { texto: 'vence hoje', nivel: 'critico' }
-  if (d <= 2) return { texto: `vence em ${d} ${d === 1 ? 'dia' : 'dias'}`, nivel: 'atencao' }
-  return { texto: `vence em ${d} dias`, nivel: 'neutro' }
+  if (d < 0) return { texto: tr(`atrasado ${-d} ${d === -1 ? 'dia' : 'dias'}`, `${-d} ${d === -1 ? 'day' : 'days'} overdue`), nivel: 'critico' }
+  if (d === 0) return { texto: tr('vence hoje', 'due today'), nivel: 'critico' }
+  if (d <= 2) return { texto: tr(`vence em ${d} ${d === 1 ? 'dia' : 'dias'}`, `due in ${d} ${d === 1 ? 'day' : 'days'}`), nivel: 'atencao' }
+  return { texto: tr(`vence em ${d} dias`, `due in ${d} days`), nivel: 'neutro' }
 }
 
 /** Dias úteis (seg a sex) depois de `de` até `ate`, mesma regra de app.dias_uteis_entre. */

@@ -206,8 +206,8 @@ async function links(pagina) {
 
 async function abrirPersona(navegador, persona, estado) {
   const contexto = await navegador.newContext({ viewport: { width: 1440, height: 900 } })
-  // o estado da gravação vale para a aba; as boas-vindas da primeira visita ficam fechadas para o robô clicar
-  await contexto.addInitScript((e) => { window.sessionStorage.setItem('aim-gravacao-estado', e); window.localStorage.setItem('aim-boas-vindas', 'vista') }, estado)
+  // o estado da gravação vale para a aba; as boas-vindas ficam fechadas para o robô clicar; grava em português (o inglês é aplicado na leitura)
+  await contexto.addInitScript((e) => { window.sessionStorage.setItem('aim-gravacao-estado', e); window.localStorage.setItem('aim-boas-vindas', 'vista'); window.localStorage.setItem('aim-idioma', 'pt') }, estado)
   const pagina = await contexto.newPage()
   const p = PERSONAS[persona]
   await pagina.goto(`${BASE}${p.sementes[0]}?como=${persona}`)

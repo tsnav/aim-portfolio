@@ -4,6 +4,8 @@
  * para que a decisão do visitante encontre o estado gravado qualquer que seja o motivo digitado.
  */
 
+import { tr } from './idioma'
+
 type Args = Record<string, unknown>
 
 /** Funções de escrita que têm estado gravado, e como cada uma vira um id. */
@@ -24,7 +26,10 @@ export const ESCRITAS_SEM_ESTADO = new Set([
   'fn_p1_criar_campanha', 'fn_p1_decidir_campanha', 'fn_p1_enviar_campanha', 'fn_p1_enviar_evidencia', 'fn_p1_informar_id_campanha',
 ])
 
-export const AVISO_SEM_ESTADO = 'Nesta versão de demonstração, só as decisões do tour são simuladas; esta ação não altera os dados.'
+export const AVISO_SEM_ESTADO = tr(
+  'Nesta versão de demonstração, só as decisões do tour são simuladas; esta ação não altera os dados.',
+  'In this demo version, only the tour decisions are simulated; this action does not change the data.',
+)
 
 export function idDaEscrita(funcao: string, args: unknown): string | null {
   const f = ESCRITAS_GRAVADAS[funcao]

@@ -6,6 +6,7 @@
 import { supabase, portal, exigir } from '@/lib/supabase'
 import type { Tom } from '@/componentes/base'
 import { todasAsLinhas, useConsulta, useMutacaoInvalida } from './consulta'
+import { tr } from '@/lib/idioma'
 
 /* ------------------------------------------------------------ interno */
 
@@ -127,27 +128,27 @@ export function useUrlArquivo(caminho: string | null) {
     if (lista.error) throw new Error(lista.error.message)
     if (!lista.data?.some((o) => o.name === nome)) return null
     const { data, error } = await supabase.storage.from('evidencias').createSignedUrl(caminho, VALIDADE_URL_S)
-    if (error || !data) throw new Error(error?.message ?? 'URL assinada não gerada')
+    if (error || !data) throw new Error(error?.message ?? tr('URL assinada não gerada', 'Signed URL not generated'))
     return data.signedUrl
   }, Boolean(caminho), { staleTime: URL_FRESCA_MS, gcTime: URL_FRESCA_MS, retry: 1 })
 }
 
 export const STATUS_EV: Record<string, { rotulo: string; tom: Tom }> = {
-  pendente: { rotulo: 'Pendente de envio', tom: 'neutro' },
-  enviada: { rotulo: 'Em análise', tom: 'info' },
-  suspeita: { rotulo: 'Suspeita', tom: 'critico' },
-  ajuste: { rotulo: 'Ajuste pedido', tom: 'atencao' },
-  validada: { rotulo: 'Aceita', tom: 'ok' },
-  recusada: { rotulo: 'Recusada', tom: 'critico' },
+  pendente: { rotulo: tr('Pendente de envio', 'Pending submission'), tom: 'neutro' },
+  enviada: { rotulo: tr('Em análise', 'Under review'), tom: 'info' },
+  suspeita: { rotulo: tr('Suspeita', 'Suspicious'), tom: 'critico' },
+  ajuste: { rotulo: tr('Ajuste pedido', 'Revision requested'), tom: 'atencao' },
+  validada: { rotulo: tr('Aceita', 'Accepted'), tom: 'ok' },
+  recusada: { rotulo: tr('Recusada', 'Rejected'), tom: 'critico' },
 }
 
 export const RISCO: Record<string, { rotulo: string; tom: Tom }> = {
-  conforme: { rotulo: 'Conforme', tom: 'ok' },
-  revisao: { rotulo: 'Revisar', tom: 'atencao' },
-  risco: { rotulo: 'Risco', tom: 'critico' },
+  conforme: { rotulo: tr('Conforme', 'Compliant'), tom: 'ok' },
+  revisao: { rotulo: tr('Revisar', 'Review'), tom: 'atencao' },
+  risco: { rotulo: tr('Risco', 'Risk'), tom: 'critico' },
 }
 
-export const QUEM_ENVIA: Record<string, string> = { C: 'Cliente', V: 'Vendedor', S: 'Automático' }
+export const QUEM_ENVIA: Record<string, string> = { C: tr('Cliente', 'Customer'), V: tr('Vendedor', 'Sales rep'), S: tr('Automático', 'Automatic') }
 
 /** Cortes e pesos da nota de conformidade [proposta], iguais aos de public.parametro e da ficha 6.25. */
 export const NOTA = {
@@ -228,7 +229,7 @@ export async function lerGeotag(arquivo: File): Promise<GeotagFoto> {
 }
 
 /** Texto do sinal fraco quando a foto chega sem geotag (só para os perfis de controle). */
-export const SEM_GEOTAG = 'Foto sem geotag: sem latitude e longitude no arquivo (sinal fraco).'
+export const SEM_GEOTAG = tr('Foto sem geotag: sem latitude e longitude no arquivo (sinal fraco).', 'Photo without geotag: no latitude or longitude in the file (weak signal).')
 
 /**
  * Envio da evidência pelo Parceiro com a leitura do EXIF: lê a geotag, sobe o arquivo e registra o envio
@@ -295,14 +296,14 @@ export function useHistoricoEvidencias() {
 
 /** Mapa de status do histórico para o parceiro (a suspeita já chega como "enviada"). */
 export const STATUS_PARCEIRO_EV: Record<string, { rotulo: string; tom: Tom }> = {
-  pendente: { rotulo: 'Falta enviar', tom: 'atencao' },
-  enviada: { rotulo: 'Em análise', tom: 'info' },
-  validada: { rotulo: 'Aceita', tom: 'ok' },
-  ajuste: { rotulo: 'Refazer', tom: 'atencao' },
-  recusada: { rotulo: 'Não aceita', tom: 'critico' },
+  pendente: { rotulo: tr('Falta enviar', 'Not sent yet'), tom: 'atencao' },
+  enviada: { rotulo: tr('Em análise', 'Under review'), tom: 'info' },
+  validada: { rotulo: tr('Aceita', 'Accepted'), tom: 'ok' },
+  ajuste: { rotulo: tr('Refazer', 'Redo'), tom: 'atencao' },
+  recusada: { rotulo: tr('Não aceita', 'Not accepted'), tom: 'critico' },
 }
 
-export const QUEM_PARCEIRO: Record<string, string> = { C: 'Você', V: 'Seu vendedor', S: 'Automático' }
+export const QUEM_PARCEIRO: Record<string, string> = { C: tr('Você', 'You'), V: tr('Seu vendedor', 'Your sales rep'), S: tr('Automático', 'Automatic') }
 
 export interface Solicitacao {
   id: number; codigo: string; tipo_verba: string; nf: string; valor_solicitado: number; valor_aceito: number; status: string
@@ -327,7 +328,7 @@ export const LIMITE_ARQUIVO_MB = 10
 export const LIMITE_ARQUIVO_BYTES = LIMITE_ARQUIVO_MB * 1024 * 1024
 /** Formatos aceitos nos envios do portal. */
 export const TIPOS_ARQUIVO = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'] as const
-export const TEXTO_FORMATOS = `JPG, PNG, WEBP ou PDF até ${LIMITE_ARQUIVO_MB} MB`
+export const TEXTO_FORMATOS = tr(`JPG, PNG, WEBP ou PDF até ${LIMITE_ARQUIVO_MB} MB`, `JPG, PNG, WEBP, or PDF up to ${LIMITE_ARQUIVO_MB} MB`)
 
 export function nomeSeguro(nome: string): string {
   return nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60)

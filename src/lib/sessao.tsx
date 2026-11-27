@@ -8,6 +8,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useQueryClient } from '@tanstack/react-query'
 import { useAviso } from '@/shell/aviso'
 import { supabase, portal } from './supabase'
+import { tr } from './idioma'
 import { PERSONA_PADRAO, personaPorChave, personaPorEmail, type Papel, type Persona } from './perfis'
 
 const PARAMETRO_COMO = 'como'
@@ -40,9 +41,9 @@ const SessaoContexto = createContext<ValorSessao | null>(null)
 const ESTATICO = import.meta.env.VITE_MODO_DADOS === 'estatico'
 
 async function entrar(persona: Persona): Promise<void> {
-  if (!SENHA_DEMO && !ESTATICO) throw new Error('Defina VITE_SENHA_DEMO em .env.local.')
+  if (!SENHA_DEMO && !ESTATICO) throw new Error(tr('Defina VITE_SENHA_DEMO em .env.local.', 'Set VITE_SENHA_DEMO in .env.local.'))
   const { error } = await supabase.auth.signInWithPassword({ email: persona.email, password: SENHA_DEMO ?? '' })
-  if (error) throw new Error(`Não foi possível entrar como ${persona.nome}: ${error.message}`)
+  if (error) throw new Error(tr(`Não foi possível entrar como ${persona.nome}: ${error.message}`, `Could not sign in as ${persona.nome}: ${error.message}`))
 }
 
 async function carregarPerfil(): Promise<PerfilAtual | null> {
@@ -60,7 +61,7 @@ async function carregarPerfil(): Promise<PerfilAtual | null> {
   }
   const { data: p, error } = await supabase
     .from('perfil').select('papel, nome, cargo, vendedor_id, regiao_id').eq('user_id', usuario.id).single()
-  if (error || !p) throw new Error('Perfil da persona não encontrado no banco. Rode o seed da F3.')
+  if (error || !p) throw new Error(tr('Perfil da persona não encontrado no banco. Rode o seed da F3.', 'Persona profile not found in the database. Run the F3 seed.'))
   let regiaoId: number | null = p.regiao_id
   if (p.vendedor_id) {
     const { data: v } = await supabase.from('vendedor').select('regiao_id').eq('id', p.vendedor_id).single()
@@ -112,7 +113,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
         const p = await carregarPerfil()
         if (ativo) setPerfil(p)
       } catch (e) {
-        if (ativo) setErro(e instanceof Error ? e.message : 'Falha ao entrar na demo.')
+        if (ativo) setErro(e instanceof Error ? e.message : tr('Falha ao entrar na demo.', 'Could not sign in to the demo.'))
       } finally {
         ocupadoRef.current = false
         if (ativo) setCarregando(false)
@@ -140,7 +141,8 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
         perfilRef.current = p
         queryClient.removeQueries()
         setPerfil(p)
-        avisar(`O perfil foi trocado em outra aba. Agora você vê como ${p.papel === 'cliente' ? p.clienteNome ?? p.nome : p.nome}.`)
+        const quem = p.papel === 'cliente' ? p.clienteNome ?? p.nome : p.nome
+        avisar(tr(`O perfil foi trocado em outra aba. Agora você vê como ${quem}.`, `The profile was switched in another tab. You are now viewing as ${quem}.`))
       } catch {
         if (ativo) window.location.reload()
       }
@@ -164,7 +166,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     try {
       await entrar(persona)
       const p = await carregarPerfil()
-      if (!p) throw new Error('Perfil não carregado.')
+      if (!p) throw new Error(tr('Perfil não carregado.', 'Profile not loaded.'))
       perfilRef.current = p
       setPerfil(p)
       queryClient.removeQueries()
@@ -181,7 +183,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
       } catch {
         // sem perfil recuperável: mantém o atual; a próxima troca refaz a entrada
       }
-      throw new Error(`Não foi possível trocar para ${persona.nome}. Tente de novo.`, { cause: e })
+      throw new Error(tr(`Não foi possível trocar para ${persona.nome}. Tente de novo.`, `Could not switch to ${persona.nome}. Try again.`), { cause: e })
     } finally {
       ocupadoRef.current = false
       setTrocando(false)

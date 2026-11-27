@@ -10,6 +10,7 @@ import { usePerfil } from '@/lib/sessao'
 import { NOME_PAPEL, criaCampanha, podeAcessar, type Papel } from '@/lib/perfis'
 import { HOJE, diasEntre, diasUteisEntre } from '@/lib/datas'
 import { brl, dataCurta, pct, plural } from '@/lib/formato'
+import { tr } from '@/lib/idioma'
 import { useConsulta, rpc } from './consulta'
 
 export type NivelAlerta = 'critico' | 'atencao' | 'info'
@@ -93,13 +94,19 @@ export async function baseFinanceiro(): Promise<BaseFinanceiro | null> {
   return exigir<BaseFinanceiro | null>(await supabase.from('v_p1_base_financeiro_status').select('*').maybeSingle())
 }
 
+/** Distância em km como veio do banco, com a vírgula decimal só em português. */
+function km(v: number | null): string {
+  return tr(String(v).replace('.', ','), String(v))
+}
+
 function alertaPrebate(p: PrebateRisco | undefined): Alerta | null {
   if (!p) return null
   const semanas = Math.floor(diasEntre(HOJE, p.fim) / 7)
   return {
     chave: `prebate-${p.codigo}`, nivel: 'critico', destaque: brl(p.adiantado),
-    texto: `Prebate de ${brl(p.adiantado)} da ${p.cliente} está em ${pct(p.atingimento)} da meta faltando ${semanas} semanas. Risco de devolução (clawback).`,
-    para: `/verbas/prebates?painel=${p.codigo}`, rotuloLink: 'Ver prebate',
+    texto: tr(`Prebate de ${brl(p.adiantado)} da ${p.cliente} está em ${pct(p.atingimento)} da meta faltando ${semanas} semanas. Risco de devolução (clawback).`,
+      `${p.cliente}'s ${brl(p.adiantado)} prebate is at ${pct(p.atingimento)} of target with ${semanas} ${semanas === 1 ? 'week' : 'weeks'} to go. Clawback risk.`),
+    para: `/verbas/prebates?painel=${p.codigo}`, rotuloLink: tr('Ver prebate', 'View prebate'),
   }
 }
 
@@ -111,9 +118,12 @@ function alertaGeotag(sinais: SinalGeotag[]): Alerta | null {
   return {
     chave: 'geotag', nivel: 'critico', destaque: brl(retido),
     texto: sinais.length === 1
-      ? `Foto de evidência da ${maior.cliente} tirada em ${maior.cidade_foto ?? 'outra cidade'}, a ${String(maior.distancia_km).replace('.', ',')} km da loja; ${brl(retido)} retidos até a decisão do Controller.`
-      : `${sinais.length} fotos de evidência tiradas longe da loja: ${sinais.map((x) => `${x.cliente}, ${String(x.distancia_km).replace('.', ',')} km, ${brl(x.valor_retido)}`).join('; ')}. Soma de ${brl(retido)} retidos até a decisão do Controller.`,
-    para: caso ? `/auditoria/anomalias/${caso}` : '/auditoria/riscos', rotuloLink: caso ? `Ver caso ${caso}` : 'Ver riscos',
+      ? tr(`Foto de evidência da ${maior.cliente} tirada em ${maior.cidade_foto ?? 'outra cidade'}, a ${km(maior.distancia_km)} km da loja; ${brl(retido)} retidos até a decisão do Controller.`,
+        `${maior.cliente} proof-of-execution photo taken far from the store, in ${maior.cidade_foto ?? 'another city'}, ${km(maior.distancia_km)} km away; ${brl(retido)} on hold until the Controller decides.`)
+      : tr(`${sinais.length} fotos de evidência tiradas longe da loja: ${sinais.map((x) => `${x.cliente}, ${km(x.distancia_km)} km, ${brl(x.valor_retido)}`).join('; ')}. Soma de ${brl(retido)} retidos até a decisão do Controller.`,
+        `${sinais.length} proof-of-execution photos taken far from the store: ${sinais.map((x) => `${x.cliente}, ${km(x.distancia_km)} km, ${brl(x.valor_retido)}`).join('; ')}. Total of ${brl(retido)} on hold until the Controller decides.`),
+    para: caso ? `/auditoria/anomalias/${caso}` : '/auditoria/riscos',
+    rotuloLink: caso ? tr(`Ver caso ${caso}`, `View case ${caso}`) : tr('Ver riscos', 'View risks'),
   }
 }
 
@@ -123,16 +133,18 @@ function alertaCampanha(c: CampanhaPendente[], papel: Papel, nome?: string): Ale
     const vencida = minha.prazo_pendente !== null && minha.prazo_pendente < HOJE
     return {
       chave: `campanha-${minha.codigo}`, nivel: 'atencao',
-      texto: `Campanha ${minha.nome} aguarda sua aprovação${minha.prazo_pendente ? `; prazo ${vencida ? 'vencido em' : 'até'} ${dataCurta(minha.prazo_pendente)}` : ''}.`,
-      para: `/verbas/campanhas/${minha.codigo}`, rotuloLink: 'Ver campanha',
+      texto: tr(`Campanha ${minha.nome} aguarda sua aprovação${minha.prazo_pendente ? `; prazo ${vencida ? 'vencido em' : 'até'} ${dataCurta(minha.prazo_pendente)}` : ''}.`,
+        `Campaign ${minha.nome} is waiting for your approval${minha.prazo_pendente ? `; ${vencida ? 'deadline passed on' : 'due by'} ${dataCurta(minha.prazo_pendente)}` : ''}.`),
+      para: `/verbas/campanhas/${minha.codigo}`, rotuloLink: tr('Ver campanha', 'View campaign'),
     }
   }
   const agreements = c.filter((x) => x.status === 'publicada' && x.pode_informar_id)
   if (papel === 'operacoes' && agreements.length > 0) {
     return {
       chave: 'campanha-agreements', nivel: 'atencao',
-      texto: `${plural(agreements.length, 'campanha publicada aguarda', 'campanhas publicadas aguardam')} o ID do agreement no ERP para ficar ativa.`,
-      para: `/verbas/campanhas/${agreements[0].codigo}`, rotuloLink: 'Informar o ID',
+      texto: tr(`${plural(agreements.length, 'campanha publicada aguarda', 'campanhas publicadas aguardam')} o ID do agreement no ERP para ficar ativa.`,
+        `${plural(agreements.length, 'published campaign is', 'published campaigns are')} waiting for the ERP agreement ID to go active.`),
+      para: `/verbas/campanhas/${agreements[0].codigo}`, rotuloLink: tr('Informar o ID', 'Enter the ID'),
     }
   }
   // quem criou a campanha (Trade ou RGM) acompanha a aprovação das outras áreas
@@ -142,8 +154,9 @@ function alertaCampanha(c: CampanhaPendente[], papel: Papel, nome?: string): Ale
     const vencida = emAprovacao.prazo_pendente !== null && emAprovacao.prazo_pendente < HOJE
     return {
       chave: `campanha-aprovacao-${emAprovacao.codigo}`, nivel: vencida ? 'atencao' : 'info',
-      texto: `Campanha ${emAprovacao.nome} aguarda ${plural(faltam.length, 'aprovação', 'aprovações')} (${faltam.map((p) => NOME_PAPEL[p as Papel] ?? p).join(' e ')})${vencida && emAprovacao.prazo_pendente ? `; prazo vencido em ${dataCurta(emAprovacao.prazo_pendente)}` : ''}.`,
-      para: `/verbas/campanhas/${emAprovacao.codigo}`, rotuloLink: 'Ver campanha',
+      texto: tr(`Campanha ${emAprovacao.nome} aguarda ${plural(faltam.length, 'aprovação', 'aprovações')} (${faltam.map((p) => NOME_PAPEL[p as Papel] ?? p).join(' e ')})${vencida && emAprovacao.prazo_pendente ? `; prazo vencido em ${dataCurta(emAprovacao.prazo_pendente)}` : ''}.`,
+        `Campaign ${emAprovacao.nome} is waiting for ${plural(faltam.length, 'approval', 'approvals')} (${faltam.map((p) => NOME_PAPEL[p as Papel] ?? p).join(' and ')})${vencida && emAprovacao.prazo_pendente ? `; deadline passed on ${dataCurta(emAprovacao.prazo_pendente)}` : ''}.`),
+      para: `/verbas/campanhas/${emAprovacao.codigo}`, rotuloLink: tr('Ver campanha', 'View campaign'),
     }
   }
   return null
@@ -153,8 +166,9 @@ function alertaNc(al: AlertasP1): Alerta | null {
   if (al.nc_aguardando === 0) return null
   return {
     chave: 'nc-aguardando', nivel: al.nc_aguardando_30d > 0 ? 'critico' : 'info', destaque: brl(al.nc_aguardando_valor),
-    texto: `${plural(al.nc_aguardando, 'item extraído aguarda', 'itens extraídos aguardam')} a nota de crédito (${brl(al.nc_aguardando_valor)})${al.nc_aguardando_30d > 0 ? `; ${al.nc_aguardando_30d} há mais de 30 dias` : ''}.`,
-    para: '/verbas/saida-nc?aba=aguardando_nc', rotuloLink: 'Ver saída para NC',
+    texto: tr(`${plural(al.nc_aguardando, 'item extraído aguarda', 'itens extraídos aguardam')} a nota de crédito (${brl(al.nc_aguardando_valor)})${al.nc_aguardando_30d > 0 ? `; ${al.nc_aguardando_30d} há mais de 30 dias` : ''}.`,
+      `${plural(al.nc_aguardando, 'extracted item is', 'extracted items are')} waiting for the credit note (${brl(al.nc_aguardando_valor)})${al.nc_aguardando_30d > 0 ? `; ${al.nc_aguardando_30d} for more than 30 days` : ''}.`),
+    para: '/verbas/saida-nc?aba=aguardando_nc', rotuloLink: tr('Ver saída para NC', 'View credit note queue'),
   }
 }
 
@@ -162,8 +176,9 @@ function alertaBase(b: BaseFinanceiro | null): Alerta | null {
   if (b && b.situacao === 'em_dia') return null
   return {
     chave: 'base-financeiro', nivel: 'critico',
-    texto: b?.alerta ?? 'Base do financeiro não recebida: a subida de nível fica aguardando o financeiro e a Pontualidade fica pendente.',
-    para: '/politica/segmentos', rotuloLink: 'Ver política',
+    texto: b?.alerta ?? tr('Base do financeiro não recebida: a subida de nível fica aguardando o financeiro e a Pontualidade fica pendente.',
+      'Finance file not received: tier move-ups wait on Finance and Punctuality stays pending.'),
+    para: '/politica/segmentos', rotuloLink: tr('Ver política', 'View policy'),
   }
 }
 
@@ -187,7 +202,12 @@ export function useAlertas() {
       const al = a[0]
       lista.push(alertaPrebate(risco[0]))
       const maquinas: Alerta | null = al && al.maquinas_sem_tingir > 0
-        ? { chave: 'maquinas', nivel: 'atencao', texto: `${al.maquinas_sem_tingir} máquinas tintométricas sem tingir há 3 dias ou mais.`, para: '/maquinas/alertas', rotuloLink: 'Ver máquinas paradas' }
+        ? {
+            chave: 'maquinas', nivel: 'atencao',
+            texto: tr(`${al.maquinas_sem_tingir} máquinas tintométricas sem tingir há 3 dias ou mais.`,
+              `${plural(al.maquinas_sem_tingir, 'tinting machine has', 'tinting machines have')} not tinted for 3 days or more.`),
+            para: '/maquinas/alertas', rotuloLink: tr('Ver máquinas paradas', 'View idle machines'),
+          }
         : null
       if (papel === 'diretoria') {
         // o terceiro alerta (era deduções): campanha aguardando a Diretoria; sem ela, o sinal de auditoria
@@ -204,15 +224,18 @@ export function useAlertas() {
       lista.push(alertaPrebate(risco[0]))
       maq.slice(0, 2).forEach((m) => lista.push({
         chave: `maq-${m.codigo}`, nivel: 'atencao',
-        texto: `Máquina tintométrica sem tingir há ${m.dias} dias úteis: ${m.cliente}.`, para: `/maquinas/${m.codigo}`, rotuloLink: 'Ver máquina',
+        texto: tr(`Máquina tintométrica sem tingir há ${m.dias} dias úteis: ${m.cliente}.`,
+          `Tinting machine with no tinting for ${plural(m.dias, 'business day', 'business days')}: ${m.cliente}.`),
+        para: `/maquinas/${m.codigo}`, rotuloLink: tr('Ver máquina', 'View machine'),
       }))
     } else if (papel === 'operacoes') {
       const [a, camp] = await Promise.all([rpc<AlertasP1>('fn_alertas_diretoria'), campanhasPendentes()])
       const al = a[0]
       if (al && al.aguardando_provisao > 0) {
         lista.push({ chave: 'provisao', nivel: 'atencao',
-          texto: `${plural(al.aguardando_provisao, 'item aprovado aguarda', 'itens aprovados aguardam')} o ID do agreement para seguir para a extração.`,
-          para: '/verbas/saida-nc?aba=aguardando_provisao', rotuloLink: 'Informar IDs' })
+          texto: tr(`${plural(al.aguardando_provisao, 'item aprovado aguarda', 'itens aprovados aguardam')} o ID do agreement para seguir para a extração.`,
+            `${plural(al.aguardando_provisao, 'approved item is', 'approved items are')} waiting for the agreement ID to move on to extraction.`),
+          para: '/verbas/saida-nc?aba=aguardando_provisao', rotuloLink: tr('Informar IDs', 'Enter IDs') })
       }
       if (al) lista.push(alertaNc(al))
       lista.push(alertaCampanha(camp, papel))
@@ -226,8 +249,9 @@ export function useAlertas() {
       const atrasados = meus.filter((c) => diasEntre(c.aberto_em, HOJE) > 15).length
       if (meus.length > 0) {
         lista.push({ chave: 'claims', nivel: atrasados > 0 ? 'critico' : 'atencao',
-          texto: `${plural(meus.length, 'claim aguarda você', 'claims aguardam você')}${atrasados ? `; ${atrasados} ${atrasados === 1 ? 'passou' : 'passaram'} de 15 dias` : ''}.`,
-          para: '/verbas/claims?minha=1', rotuloLink: 'Ver claims' })
+          texto: tr(`${plural(meus.length, 'claim aguarda você', 'claims aguardam você')}${atrasados ? `; ${atrasados} ${atrasados === 1 ? 'passou' : 'passaram'} de 15 dias` : ''}.`,
+            `${plural(meus.length, 'claim is', 'claims are')} waiting for you${atrasados ? `; ${atrasados} ${atrasados === 1 ? 'is' : 'are'} past 15 days` : ''}.`),
+          para: '/verbas/claims?minha=1', rotuloLink: tr('Ver claims', 'View claims') })
       }
       lista.push(alertaCampanha(camp, papel, perfil.nome))
     }

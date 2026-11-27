@@ -11,6 +11,7 @@ import { Dica, Termo } from '@/componentes/Dica'
 import { explicar } from '@/lib/glossario'
 import { useBaseFinanceiro, type StatusCarteira } from '@/dados/politica'
 import { data } from '@/lib/formato'
+import { EN, LOCALE, tr } from '@/lib/idioma'
 
 echarts.use([BarChart, GridComponent, TooltipComponent, MarkLineComponent, SVGRenderer])
 
@@ -26,35 +27,38 @@ export function SeloComDica({ codigo, grande }: { codigo: string | null | undefi
 export const ORDEM_SEGMENTOS = ['PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'COPPER'] as const
 
 export const STATUS_CARTEIRA: Record<StatusCarteira, { rotulo: string; tom: Tom; icone: LucideIcon; cor: string }> = {
-  estavel: { rotulo: 'Estável', tom: 'neutro', icone: Check, cor: '#D9D3CB' },
-  perto_de_subir: { rotulo: 'Perto de subir', tom: 'ok', icone: ArrowUp, cor: '#1E6E47' },
-  em_risco: { rotulo: 'Em risco', tom: 'atencao', icone: AlertTriangle, cor: '#C58A2B' },
-  travado: { rotulo: 'Subida travada (título vencido)', tom: 'critico', icone: Lock, cor: '#B0213A' },
-  aguardando_financeiro: { rotulo: 'Aguardando financeiro', tom: 'info', icone: Clock, cor: '#2D5A8C' },
+  estavel: { rotulo: tr('Estável', 'Stable'), tom: 'neutro', icone: Check, cor: '#D9D3CB' },
+  perto_de_subir: { rotulo: tr('Perto de subir', 'Close to moving up'), tom: 'ok', icone: ArrowUp, cor: '#1E6E47' },
+  em_risco: { rotulo: tr('Em risco', 'At risk'), tom: 'atencao', icone: AlertTriangle, cor: '#C58A2B' },
+  travado: { rotulo: tr('Subida travada (título vencido)', 'Upgrade locked (past-due invoice)'), tom: 'critico', icone: Lock, cor: '#B0213A' },
+  aguardando_financeiro: { rotulo: tr('Aguardando financeiro', 'Waiting on Finance'), tom: 'info', icone: Clock, cor: '#2D5A8C' },
 }
 
 export const INDICADORES = [
   { codigo: 'MIX', campo: 'mix', nome: 'Mix', desconto: 0.01 },
-  { codigo: 'CRESCIMENTO', campo: 'crescimento', nome: 'Crescimento', desconto: 0.01 },
-  { codigo: 'PONTUALIDADE', campo: 'pontualidade', nome: 'Pontualidade', desconto: 0.005 },
-  { codigo: 'SELLOUT_TINTO', campo: 'sellout', nome: 'Sell-out e tintométrico', desconto: 0.005 },
+  { codigo: 'CRESCIMENTO', campo: 'crescimento', nome: tr('Crescimento', 'Growth'), desconto: 0.01 },
+  { codigo: 'PONTUALIDADE', campo: 'pontualidade', nome: tr('Pontualidade', 'Punctuality'), desconto: 0.005 },
+  { codigo: 'SELLOUT_TINTO', campo: 'sellout', nome: tr('Sell-out e tintométrico', 'Sell-out & tinting'), desconto: 0.005 },
 ] as const
 
 export type CampoIndicador = (typeof INDICADORES)[number]['campo']
 
 export const MOTIVO_EXCECAO: Record<string, string> = {
-  concorrencia: 'Concorrência documentada', volume_comprometido: 'Volume comprometido', lancamento: 'Lançamento ou entrada de linha',
-  giro_estoque: 'Giro de estoque', conta_jbp: 'Conta com plano conjunto (JBP)',
+  concorrencia: tr('Concorrência documentada', 'Documented competition'),
+  volume_comprometido: tr('Volume comprometido', 'Committed volume'),
+  lancamento: tr('Lançamento ou entrada de linha', 'Launch or line listing'),
+  giro_estoque: tr('Giro de estoque', 'Inventory turnover'),
+  conta_jbp: tr('Conta com plano conjunto (JBP)', 'Account with joint plan (JBP)'),
 }
 
 export const STATUS_EXCECAO: Record<string, { rotulo: string; tom: Tom; icone?: LucideIcon }> = {
-  rascunho: { rotulo: 'Rascunho', tom: 'neutro' },
-  em_aprovacao: { rotulo: 'Em aprovação', tom: 'info' },
-  devolvida: { rotulo: 'Devolvida para ajuste', tom: 'atencao' },
-  vigente: { rotulo: 'Vigente', tom: 'ok' },
-  vencida: { rotulo: 'Encerrada (venceu)', tom: 'neutro' },
-  encerrada: { rotulo: 'Encerrada (contrapartida)', tom: 'neutro' },
-  recusada: { rotulo: 'Recusada', tom: 'critico', icone: OctagonAlert },
+  rascunho: { rotulo: tr('Rascunho', 'Draft'), tom: 'neutro' },
+  em_aprovacao: { rotulo: tr('Em aprovação', 'In approval'), tom: 'info' },
+  devolvida: { rotulo: tr('Devolvida para ajuste', 'Sent back for revision'), tom: 'atencao' },
+  vigente: { rotulo: tr('Vigente', 'Active'), tom: 'ok' },
+  vencida: { rotulo: tr('Encerrada (venceu)', 'Ended (expired)'), tom: 'neutro' },
+  encerrada: { rotulo: tr('Encerrada (contrapartida)', 'Ended (commitment)'), tom: 'neutro' },
+  recusada: { rotulo: tr('Recusada', 'Rejected'), tom: 'critico', icone: OctagonAlert },
 }
 
 /** Lê e grava filtros na URL (substitui o histórico para não poluir o voltar). */
@@ -86,18 +90,20 @@ export function useFiltrosUrl() {
  * Base atrasada: aviso de que a subida fica "Aguardando financeiro" e a Pontualidade fica pendente.
  * Some quando o perfil não vê a situação da base (vendedor).
  */
-export function AvisoBaseFinanceiro({ uso = 'a trava de adimplência e a Pontualidade' }: { uso?: string }) {
+export function AvisoBaseFinanceiro({ uso = tr('a trava de adimplência e a Pontualidade', 'the payment-standing lock and Punctuality') }: { uso?: string }) {
   const b = useBaseFinanceiro()
   if (!b.data) return null
   const atrasada = b.data.situacao === 'atrasada'
   return (
     <p className={`flex flex-wrap items-center gap-2 rounded-md p-3 text-[13px] ${atrasada ? 'bg-atencao-bg/60' : 'bg-superficie-2'}`}>
       {atrasada
-        ? <StatusBadge tom="atencao" icone={AlertTriangle} contexto={CONTEXTO}>Base do financeiro atrasada</StatusBadge>
-        : <StatusBadge tom="ok" icone={Check} contexto={CONTEXTO}>Base do financeiro em dia</StatusBadge>}
+        ? <StatusBadge tom="atencao" icone={AlertTriangle} contexto={CONTEXTO}>{tr('Base do financeiro atrasada', 'Finance file out of date')}</StatusBadge>
+        : <StatusBadge tom="ok" icone={Check} contexto={CONTEXTO}>{tr('Base do financeiro em dia', 'Finance file up to date')}</StatusBadge>}
       <span>
-        {uso.charAt(0).toUpperCase() + uso.slice(1)} {uso.includes(' e ') ? 'usam' : 'usa'} a base externa do financeiro: lote <b className="num">{b.data.lote}</b>, corte de <b className="num">{data(b.data.data_corte)}</b>, recebida em <span className="num">{data(b.data.recebido_em)}</span>.
-        {atrasada ? ` ${b.data.alerta ?? 'A subida de nível fica aguardando o financeiro e a Pontualidade fica pendente.'}` : ''}
+        {EN
+          ? <>{uso.charAt(0).toUpperCase() + uso.slice(1)} {uso.includes(' and ') ? 'use' : 'uses'} the external finance file: batch <b className="num">{b.data.lote}</b>, cutoff <b className="num">{data(b.data.data_corte)}</b>, received <span className="num">{data(b.data.recebido_em)}</span>.</>
+          : <>{uso.charAt(0).toUpperCase() + uso.slice(1)} {uso.includes(' e ') ? 'usam' : 'usa'} a base externa do financeiro: lote <b className="num">{b.data.lote}</b>, corte de <b className="num">{data(b.data.data_corte)}</b>, recebida em <span className="num">{data(b.data.recebido_em)}</span>.</>}
+        {atrasada ? ` ${b.data.alerta ?? tr('A subida de nível fica aguardando o financeiro e a Pontualidade fica pendente.', 'Tier move-ups wait on Finance and Punctuality stays pending.')}` : ''}
       </span>
     </p>
   )
@@ -112,7 +118,7 @@ export function FiltroSelect({ rotulo, valor, opcoes, aoMudar, contexto = 'polit
       <Termo contexto={contexto}>{rotulo}</Termo>
       <select value={valor} onChange={(e) => aoMudar(e.target.value || null)}
         className="h-9 min-w-[150px] rounded-sm bg-superficie px-2 text-[14px] font-normal text-tinta shadow-[inset_0_0_0_1px_var(--c-borda-campo)]">
-        <option value="">Todos</option>
+        <option value="">{tr('Todos', 'All')}</option>
         {opcoes.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
       </select>
     </label>
@@ -123,7 +129,7 @@ export function BarraFiltros({ children, aoLimpar, ativo }: { children: ReactNod
   return (
     <div className="flex flex-wrap items-end gap-3">
       {children}
-      {ativo && <button type="button" className="link-acento h-9" onClick={aoLimpar}>Limpar filtros</button>}
+      {ativo && <button type="button" className="link-acento h-9" onClick={aoLimpar}>{tr('Limpar filtros', 'Clear filters')}</button>}
     </div>
   )
 }
@@ -133,7 +139,7 @@ export function BarraFiltros({ children, aoLimpar, ativo }: { children: ReactNod
 export interface DegrauPreco { nome: string; valor: number; total?: boolean; cor: string }
 
 const COR = { tinta: '#1D1B19', tinta2: '#57524C', linha: '#E8E3DC', grade: '#F0ECE6', critico: '#B0213A' }
-const r2 = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const r2 = (v: number) => v.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 type CascataPrecoProps = { degraus: DegrauPreco[]; piso?: number | null; rotulo: string; altura?: number }
 
@@ -159,7 +165,7 @@ export function CascataPreco({ degraus, piso, rotulo, altura = 300 }: CascataPre
       tooltip: {
         trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(29,27,25,0.04)' } },
         backgroundColor: '#fff', borderColor: COR.linha, textStyle: { color: COR.tinta, fontSize: 13 },
-        formatter: (p: { dataIndex: number }[]) => `<b>${degraus[p[0].dataIndex].nome}</b><br>R$ ${rotulos[p[0].dataIndex]} por litro`,
+        formatter: (p: { dataIndex: number }[]) => `<b>${degraus[p[0].dataIndex].nome}</b><br>${tr(`R$ ${rotulos[p[0].dataIndex]} por litro`, `R$ ${rotulos[p[0].dataIndex]} per liter`)}`,
       },
       xAxis: {
         type: 'category', data: degraus.map((d) => d.nome), axisLine: { lineStyle: { color: COR.linha } }, axisTick: { show: false },
@@ -174,7 +180,7 @@ export function CascataPreco({ degraus, piso, rotulo, altura = 300 }: CascataPre
           label: { show: true, position: 'top', distance: 6, fontSize: 13, color: COR.tinta, fontWeight: 600, formatter: (p: { dataIndex: number }) => rotulos[p.dataIndex] },
           markLine: piso ? {
             symbol: 'none', silent: true, lineStyle: { color: COR.critico, type: 'dashed', width: 1.5 },
-            label: { position: 'end', color: COR.critico, fontWeight: 600, fontSize: 12, formatter: `piso R$ ${r2(piso)}` },
+            label: { position: 'end', color: COR.critico, fontWeight: 600, fontSize: 12, formatter: tr(`piso R$ ${r2(piso)}`, `floor R$ ${r2(piso)}`) },
             data: [{ yAxis: piso }],
           } : undefined,
         },

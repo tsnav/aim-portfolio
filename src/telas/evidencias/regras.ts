@@ -2,6 +2,7 @@
 import { NOTA, type EvidenciaLinha } from '@/dados/evidencias'
 import { dataCurta } from '@/lib/formato'
 import { prazoSla, type Prazo } from '@/lib/datas'
+import { tr } from '@/lib/idioma'
 
 const PRAZO_UTEIS = { enviada: 5, suspeita: 10 } as const
 
@@ -9,13 +10,13 @@ const PRAZO_UTEIS = { enviada: 5, suspeita: 10 } as const
 export function prazoEvidencia(e: EvidenciaLinha): Prazo {
   if (e.status === 'ajuste') {
     const p = prazoSla(e.prazo_parceiro)
-    return { texto: `parceiro ${p.texto}`, nivel: p.nivel === 'critico' ? 'critico' : 'neutro' }
+    return { texto: tr(`parceiro ${p.texto}`, `partner ${p.texto}`), nivel: p.nivel === 'critico' ? 'critico' : 'neutro' }
   }
-  if (!['enviada', 'suspeita'].includes(e.status) || e.dias_uteis_em_analise === null) return { texto: 'decidida', nivel: 'ok' }
+  if (!['enviada', 'suspeita'].includes(e.status) || e.dias_uteis_em_analise === null) return { texto: tr('decidida', 'decided'), nivel: 'ok' }
   const restam = PRAZO_UTEIS[e.status as 'enviada' | 'suspeita'] - e.dias_uteis_em_analise
-  if (restam < 0) return { texto: `atrasada ${-restam} ${restam === -1 ? 'dia útil' : 'dias úteis'}`, nivel: 'critico' }
-  if (restam === 0) return { texto: 'vence hoje', nivel: 'critico' }
-  return { texto: `${restam} ${restam === 1 ? 'dia útil' : 'dias úteis'} · até ${dataCurta(e.prazo_analise)}`, nivel: restam <= 1 ? 'atencao' : 'neutro' }
+  if (restam < 0) return { texto: tr(`atrasada ${-restam} ${restam === -1 ? 'dia útil' : 'dias úteis'}`, `${-restam} ${restam === -1 ? 'business day' : 'business days'} overdue`), nivel: 'critico' }
+  if (restam === 0) return { texto: tr('vence hoje', 'due today'), nivel: 'critico' }
+  return { texto: tr(`${restam} ${restam === 1 ? 'dia útil' : 'dias úteis'} · até ${dataCurta(e.prazo_analise)}`, `${restam} ${restam === 1 ? 'business day' : 'business days'} · by ${dataCurta(e.prazo_analise)}`), nivel: restam <= 1 ? 'atencao' : 'neutro' }
 }
 
 export function faixaRisco(nota: number | null): string | null {

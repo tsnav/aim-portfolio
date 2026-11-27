@@ -8,6 +8,7 @@
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { chaveDaCadeia, type Passo, type RespostaGravada } from './chaveConsulta'
+import { dadosNoIdioma } from './dadosEn'
 
 interface Nomes {
   dominioEmailBanco: string
@@ -113,10 +114,12 @@ function embrulhar<T extends object>(alvo: T, cadeia: Passo[]): T {
           const g = gravacao()
           g.pendentes++
           return (t as unknown as PromiseLike<{ data: unknown; error: { message: string } | null }>).then((bruta) => {
+            // os dados gravados ficam em português; o idioma é aplicado na leitura, como no site estático
             const r = { ...bruta, data: traduzirResposta(bruta.data) }
+            const naTela = { ...r, data: dadosNoIdioma(r.data) }
             if (GRAVAR) registrar(cadeia, r)
             g.pendentes--
-            return r
+            return naTela
           }, (e) => { g.pendentes--; throw e }).then(ok, falha)
         }
       }

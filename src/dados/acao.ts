@@ -1,10 +1,11 @@
 /** Detalhe de uma ação: etapas, evidências, extração e nota de crédito, extrato e ROI; e a decisão de aprovação. */
 import { supabase, exigir } from '@/lib/supabase'
+import { tr } from '@/lib/idioma'
 import type { Previsao } from '@/telas/verbas/PrevisaoRoi'
 import { useConsulta, useMutacaoInvalida, type AcaoLinha } from './consulta'
 
 /** Ação no saldo do contrato sem linha de produto (família nula): fachada, mídia local, evento na loja. */
-export const ROTULO_LOJA_TODA = 'Loja toda (institucional)'
+export const ROTULO_LOJA_TODA = tr('Loja toda (institucional)', 'Whole store (institutional)')
 
 export interface Etapa {
   id: number; ordem: number; papel: string; aprovador: string | null; status: string
@@ -97,35 +98,47 @@ export function useDecidir() {
 }
 
 export const STATUS_ACAO: Record<string, { rotulo: string; tom: 'ok' | 'atencao' | 'critico' | 'info' | 'neutro' | 'acento' }> = {
-  rascunho: { rotulo: 'Rascunho', tom: 'neutro' },
-  em_aprovacao: { rotulo: 'Em aprovação', tom: 'acento' },
-  aprovada: { rotulo: 'Aprovada, em execução', tom: 'info' },
-  bloqueada_validade: { rotulo: 'Bloqueada por validade', tom: 'critico' },
-  aguardando_evidencia: { rotulo: 'Aguardando evidência', tom: 'atencao' },
-  evidencia_em_analise: { rotulo: 'Evidência em análise', tom: 'info' },
-  evidencia_vencida: { rotulo: 'Evidência vencida', tom: 'critico' },
-  em_auditoria: { rotulo: 'Em auditoria', tom: 'critico' },
-  liberada: { rotulo: 'Liberada para extração', tom: 'ok' },
-  extraida: { rotulo: 'Extraída, aguardando NC', tom: 'info' },
-  nc_emitida: { rotulo: 'NC emitida', tom: 'ok' },
-  roi_em_apuracao: { rotulo: 'ROI em apuração', tom: 'neutro' },
-  roi_fechado: { rotulo: 'ROI fechado', tom: 'neutro' },
-  reprovada: { rotulo: 'Reprovada', tom: 'critico' },
-  cancelada: { rotulo: 'Cancelada', tom: 'neutro' },
+  rascunho: { rotulo: tr('Rascunho', 'Draft'), tom: 'neutro' },
+  em_aprovacao: { rotulo: tr('Em aprovação', 'In approval'), tom: 'acento' },
+  aprovada: { rotulo: tr('Aprovada, em execução', 'Approved, in execution'), tom: 'info' },
+  bloqueada_validade: { rotulo: tr('Bloqueada por validade', 'Blocked by expiration'), tom: 'critico' },
+  aguardando_evidencia: { rotulo: tr('Aguardando evidência', 'Awaiting evidence'), tom: 'atencao' },
+  evidencia_em_analise: { rotulo: tr('Evidência em análise', 'Evidence under review'), tom: 'info' },
+  evidencia_vencida: { rotulo: tr('Evidência vencida', 'Evidence expired'), tom: 'critico' },
+  em_auditoria: { rotulo: tr('Em auditoria', 'In audit'), tom: 'critico' },
+  liberada: { rotulo: tr('Liberada para extração', 'Released for extraction'), tom: 'ok' },
+  extraida: { rotulo: tr('Extraída, aguardando NC', 'Extracted, awaiting credit note'), tom: 'info' },
+  nc_emitida: { rotulo: tr('NC emitida', 'Credit note issued'), tom: 'ok' },
+  roi_em_apuracao: { rotulo: tr('ROI em apuração', 'ROI in measurement'), tom: 'neutro' },
+  roi_fechado: { rotulo: tr('ROI fechado', 'ROI closed'), tom: 'neutro' },
+  reprovada: { rotulo: tr('Reprovada', 'Rejected'), tom: 'critico' },
+  cancelada: { rotulo: tr('Cancelada', 'Canceled'), tom: 'neutro' },
 }
 
 export const STATUS_EVIDENCIA: Record<string, { rotulo: string; tom: 'ok' | 'atencao' | 'critico' | 'info' | 'neutro' }> = {
-  pendente: { rotulo: 'pendente', tom: 'atencao' },
-  enviada: { rotulo: 'enviada, em análise', tom: 'info' },
-  validada: { rotulo: 'validada', tom: 'ok' },
-  ajuste: { rotulo: 'ajuste pedido', tom: 'atencao' },
-  suspeita: { rotulo: 'suspeita', tom: 'critico' },
+  pendente: { rotulo: tr('pendente', 'pending'), tom: 'atencao' },
+  enviada: { rotulo: tr('enviada, em análise', 'submitted, under review'), tom: 'info' },
+  validada: { rotulo: tr('validada', 'validated'), tom: 'ok' },
+  ajuste: { rotulo: tr('ajuste pedido', 'revision requested'), tom: 'atencao' },
+  suspeita: { rotulo: tr('suspeita', 'suspicious'), tom: 'critico' },
 }
 
-export const QUEM: Record<string, string> = { C: 'cliente', V: 'vendedor', S: 'sistema' }
+export const QUEM: Record<string, string> = { C: tr('cliente', 'customer'), V: tr('vendedor', 'sales rep'), S: tr('sistema', 'system') }
 /** Caminho da ação até a nota de crédito. */
 export const CAMINHO: Record<string, { rotulo: string; texto: string }> = {
-  A: { rotulo: 'Caminho A: campanha "bateu, levou"', texto: 'Nasce liberada na apuração da campanha, que já tem o ID de Operações; vai direto para a extração.' },
-  B: { rotulo: 'Caminho B: saldo do contrato', texto: 'Usa o saldo de marketing e imagem do contrato, sem aprovação de pagamento; herda o ID do contrato e sai depois da evidência validada.' },
-  C: { rotulo: 'Caminho C: provisão depois da aprovação', texto: 'Aprovação por ação; depois Operações cria o agreement e informa o ID (fila "Aguardando provisão"); evidência, extração e NC.' },
+  A: {
+    rotulo: tr('Caminho A: campanha "bateu, levou"', 'Path A: campaign "hit it, earned it"'),
+    texto: tr('Nasce liberada na apuração da campanha, que já tem o ID de Operações; vai direto para a extração.',
+      'Starts released from the campaign settlement, which already has the Operations ID; it goes straight to extraction.'),
+  },
+  B: {
+    rotulo: tr('Caminho B: saldo do contrato', 'Path B: contract balance'),
+    texto: tr('Usa o saldo de marketing e imagem do contrato, sem aprovação de pagamento; herda o ID do contrato e sai depois da evidência validada.',
+      "Uses the contract's marketing and visibility balance, with no payment approval; it inherits the contract ID and goes out after the proof of execution is validated."),
+  },
+  C: {
+    rotulo: tr('Caminho C: provisão depois da aprovação', 'Path C: accrual after approval'),
+    texto: tr('Aprovação por ação; depois Operações cria o agreement e informa o ID (fila "Aguardando provisão"); evidência, extração e NC.',
+      'Per-action approval; then Operations creates the agreement and enters the ID ("Awaiting accrual" queue); proof of execution, extraction, and credit note.'),
+  },
 }

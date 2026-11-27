@@ -6,11 +6,13 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { explicar } from '@/lib/glossario'
+import { tr } from '@/lib/idioma'
 
 /** Atraso curto para a dica não piscar ao atravessar a tela; entre elementos vizinhos ela troca sem espera. */
 const ATRASO_MS = 300
 const ATRASO_ENTRE_MS = 150
-const MARCADOR_CONTA = 'Conta:'
+/** Marcadores da conta no texto da dica (o glossário em inglês usa os dois). */
+const MARCADORES_CONTA = tr(['Conta:'], ['Calculation:', 'Formula:'])
 
 export function ProvedorDicas({ children }: { children: ReactNode }) {
   return <Tooltip.Provider delayDuration={ATRASO_MS} skipDelayDuration={ATRASO_ENTRE_MS}>{children}</Tooltip.Provider>
@@ -28,15 +30,16 @@ export function textoDaDica(dica: FonteDica, termo: ReactNode, contexto?: string
 
 /** Separa "o que é" da conta para a dica mostrar a conta em linha própria. */
 function Conteudo({ texto }: { texto: string }) {
-  const i = texto.indexOf(MARCADOR_CONTA)
-  if (i < 0) return <p>{texto}</p>
+  const marcador = MARCADORES_CONTA.find((m) => texto.includes(m))
+  if (!marcador) return <p>{texto}</p>
+  const i = texto.indexOf(marcador)
   const oQue = texto.slice(0, i).trim()
-  const conta = texto.slice(i + MARCADOR_CONTA.length).trim()
+  const conta = texto.slice(i + marcador.length).trim()
   return (
     <>
       {oQue && <p>{oQue}</p>}
       <p className={oQue ? 'mt-1.5 border-t border-white/15 pt-1.5 text-white/85' : 'text-white/85'}>
-        <b className="font-semibold text-white">Conta:</b> {conta}
+        <b className="font-semibold text-white">{marcador}</b> {conta}
       </p>
     </>
   )

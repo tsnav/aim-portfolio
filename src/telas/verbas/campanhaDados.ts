@@ -7,6 +7,7 @@
 import { supabase, exigir } from '@/lib/supabase'
 import { useConsulta, useMutacaoInvalida } from '@/dados/consulta'
 import type { Tom } from '@/componentes/base'
+import { tr } from '@/lib/idioma'
 
 export interface CampanhaP1 {
   id: number; codigo: string; nome: string; descricao: string | null; tipo_verba: string; tipo_nome: string
@@ -26,13 +27,13 @@ export interface AprovacaoCampanha {
 
 /** Status de campanha com ícone e palavra (nunca só cor). */
 export const STATUS_CAMPANHA: Record<string, { rotulo: string; tom: Tom }> = {
-  rascunho: { rotulo: 'Rascunho', tom: 'neutro' },
-  em_aprovacao: { rotulo: 'Em aprovação', tom: 'acento' },
-  publicada: { rotulo: 'Aguardando agreements', tom: 'atencao' },
-  ativa: { rotulo: 'Ativa', tom: 'ok' },
-  apurada: { rotulo: 'Apurada', tom: 'info' },
-  encerrada: { rotulo: 'Encerrada', tom: 'neutro' },
-  reprovada: { rotulo: 'Reprovada', tom: 'critico' },
+  rascunho: { rotulo: tr('Rascunho', 'Draft'), tom: 'neutro' },
+  em_aprovacao: { rotulo: tr('Em aprovação', 'In approval'), tom: 'acento' },
+  publicada: { rotulo: tr('Aguardando agreements', 'Awaiting agreements'), tom: 'atencao' },
+  ativa: { rotulo: tr('Ativa', 'Active'), tom: 'ok' },
+  apurada: { rotulo: tr('Apurada', 'Settled'), tom: 'info' },
+  encerrada: { rotulo: tr('Encerrada', 'Closed'), tom: 'neutro' },
+  reprovada: { rotulo: tr('Reprovada', 'Rejected'), tom: 'critico' },
 }
 
 /** Status que ainda não têm clientes apurados: o detalhe mostra o fluxo de aprovação. */
@@ -40,10 +41,10 @@ export const EM_FLUXO = ['rascunho', 'em_aprovacao', 'publicada', 'reprovada']
 
 /** Tipos que uma campanha gera (fn_p1_criar_campanha). */
 export const TIPOS_CAMPANHA = [
-  { codigo: 'REBATE', nome: 'Rebate', caminho: 'A' },
-  { codigo: 'VOLUME_GROWTH', nome: 'Crescimento de volume', caminho: 'A' },
-  { codigo: 'COOP', nome: 'Co-Op (contrato de marketing)', caminho: 'B' },
-  { codigo: 'DISPLAY', nome: 'Display (contrato de imagem)', caminho: 'B' },
+  { codigo: 'REBATE', nome: tr('Rebate', 'Rebate'), caminho: 'A' },
+  { codigo: 'VOLUME_GROWTH', nome: tr('Crescimento de volume', 'Volume Growth'), caminho: 'A' },
+  { codigo: 'COOP', nome: tr('Co-Op (contrato de marketing)', 'Co-Op (marketing contract)'), caminho: 'B' },
+  { codigo: 'DISPLAY', nome: tr('Display (contrato de imagem)', 'Display (visibility contract)'), caminho: 'B' },
 ] as const
 
 const PREFIXOS = ['campanha', 'fila-campanhas', 'fila-agreements']

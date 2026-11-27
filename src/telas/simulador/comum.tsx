@@ -8,6 +8,7 @@ import { cx, nomeSegmento } from '@/componentes/base'
 import { Dica, Termo } from '@/componentes/Dica'
 import { explicar } from '@/lib/glossario'
 import { brl, brlCentavos, pct } from '@/lib/formato'
+import { LOCALE, tr } from '@/lib/idioma'
 import type { Papel } from '@/lib/perfis'
 import { SEGMENTOS, type AlavancasNormais, type Alavancas, type Segmento } from '@/dados/simulador'
 
@@ -20,40 +21,40 @@ export function criaCenario(papel: Papel): boolean {
   return ['diretoria', 'financas', 'controller', 'trade', 'rgm', 'pricing'].includes(papel)
 }
 
-const fmtNum = (v: number, casas: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
+const fmtNum = (v: number, casas: number) => v.toLocaleString(LOCALE, { minimumFractionDigits: casas, maximumFractionDigits: casas })
 
 /** Chips "Meta +5 pts", "Gold 5,5%", "3 ações" das alavancas que saem do plano atual. */
 export function chipsAlavancas(a: AlavancasNormais | Alavancas | null | undefined, taxaPlano = 0.03): string[] {
   if (!a) return []
   const chips: string[] = []
   const pontos = a.pontos_meta ?? 0
-  if (pontos !== 0) chips.push(`Meta ${pontos > 0 ? '+' : '−'}${Math.abs(pontos)} pts`)
-  if (a.taxa_base !== null && a.taxa_base !== undefined && Number(a.taxa_base) !== taxaPlano) chips.push(`Taxa base ${fmtNum(Number(a.taxa_base) * 100, 2)}%`)
+  if (pontos !== 0) chips.push(`${tr('Meta', 'Target')} ${pontos > 0 ? '+' : '−'}${Math.abs(pontos)} pts`)
+  if (a.taxa_base !== null && a.taxa_base !== undefined && Number(a.taxa_base) !== taxaPlano) chips.push(`${tr('Taxa base', 'Base rate')} ${fmtNum(Number(a.taxa_base) * 100, 2)}%`)
   SEGMENTOS.forEach((s) => {
     const m = a.multiplicadores?.[s]
-    if (m !== undefined && Number(m) !== PADRAO_MULT[s]) chips.push(`${nomeSegmento(s)} ${fmtNum(Number(m), 1)}x no rebate`)
+    if (m !== undefined && Number(m) !== PADRAO_MULT[s]) chips.push(`${nomeSegmento(s)} ${fmtNum(Number(m), 1)}${tr('x no rebate', 'x on rebate')}`)
   })
-  if ((a.reacao ?? 0) > 0) chips.push(`Reação ${pct(a.reacao)}`)
+  if ((a.reacao ?? 0) > 0) chips.push(`${tr('Reação', 'Response')} ${pct(a.reacao)}`)
   SEGMENTOS.forEach((s) => {
     const d = a.descontos?.[s]
     if (d !== undefined && Number(d) !== PADRAO_DESC[s]) chips.push(`${nomeSegmento(s)} ${fmtNum(Number(d) * 100, 1)}%`)
   })
   const n = a.acoes?.length ?? 0
-  if (n > 0) chips.push(n === 1 ? '1 ação' : `${n} ações`)
+  if (n > 0) chips.push(n === 1 ? tr('1 ação', '1 action') : tr(`${n} ações`, `${n} actions`))
   return chips
 }
 
 /** Chave da dica de um chip, pela forma do texto que chipsAlavancas monta. */
 function chaveChip(chip: string): string {
-  if (chip.startsWith('Meta ')) return 'Meta'
-  if (chip.startsWith('Taxa base')) return 'Taxa base'
-  if (chip.endsWith('x no rebate')) return 'Multiplicador'
-  if (chip.startsWith('Reação')) return 'Reação'
-  if (chip.endsWith('ação') || chip.endsWith('ações')) return 'Ações'
+  if (chip.startsWith('Meta ') || chip.startsWith('Target ')) return 'Meta'
+  if (chip.startsWith('Taxa base') || chip.startsWith('Base rate')) return 'Taxa base'
+  if (chip.endsWith('x no rebate') || chip.endsWith('x on rebate')) return 'Multiplicador'
+  if (chip.startsWith('Reação') || chip.startsWith('Response')) return 'Reação'
+  if (chip.endsWith('ação') || chip.endsWith('ações') || chip.endsWith('action') || chip.endsWith('actions')) return 'Ações'
   return 'Desconto'
 }
 
-export function ChipsAlavancas({ chips, vazio = 'Plano atual' }: { chips: string[]; vazio?: string }) {
+export function ChipsAlavancas({ chips, vazio = tr('Plano atual', 'Current plan') }: { chips: string[]; vazio?: string }) {
   if (chips.length === 0) return <span className="text-[13px] text-tinta-3">{vazio}</span>
   return (
     <span className="flex flex-wrap gap-1">
@@ -69,7 +70,7 @@ export function ChipsAlavancas({ chips, vazio = 'Plano atual' }: { chips: string
 type Sentido = 'menor_melhor' | 'maior_melhor' | 'neutro'
 
 /** Diferença com seta e sinal: "▲ +R$ 695 mil". Bom ou ruim depende do sentido da linha. */
-export function Delta({ valor, formato = 'brl', sentido = 'neutro', zero = 'sem mudança' }: {
+export function Delta({ valor, formato = 'brl', sentido = 'neutro', zero = tr('sem mudança', 'no change') }: {
   valor: number | null | undefined; formato?: 'brl' | 'centavos' | 'pp' | 'pct' | 'num'; sentido?: Sentido; zero?: string
 }) {
   const v = Number(valor ?? 0)
@@ -77,7 +78,7 @@ export function Delta({ valor, formato = 'brl', sentido = 'neutro', zero = 'sem 
   if (nulo) return <span className="inline-flex items-center gap-1 text-[13px] text-tinta-3"><Minus aria-hidden className="h-3.5 w-3.5" />{zero}</span>
   const texto = formato === 'brl' ? brl(v, { sinal: true })
     : formato === 'centavos' ? `${v > 0 ? '+' : '−'}${brlCentavos(Math.abs(v))}`
-    : formato === 'pp' ? `${v > 0 ? '+' : '−'}${fmtNum(Math.abs(v) * 100, 2)} p.p.`
+    : formato === 'pp' ? `${v > 0 ? '+' : '−'}${fmtNum(Math.abs(v) * 100, 2)} ${tr('p.p.', 'pp')}`
       : formato === 'pct' ? pct(v, 1, true) : `${v > 0 ? '+' : '−'}${fmtNum(Math.abs(v), 0)}`
   const bom = sentido === 'neutro' ? null : (sentido === 'menor_melhor' ? v < 0 : v > 0)
   const Icone = v > 0 ? ArrowUpRight : ArrowDownRight
@@ -114,7 +115,7 @@ export function PonteDiferencas({ base, cenario, degraus, rotulo, aoClicar }: {
   }
   return (
     <div role="group" aria-label={rotulo} className="divide-y divide-linha">
-      {linha(<Termo contexto="programa-ponte">Receita líquida do plano</Termo>, brl(base), <span className="absolute inset-y-1 left-0 right-0 rounded-sm bg-superficie-2" />, 'base')}
+      {linha(<Termo contexto="programa-ponte">{tr('Receita líquida do plano', 'Plan net revenue')}</Termo>, brl(base), <span className="absolute inset-y-1 left-0 right-0 rounded-sm bg-superficie-2" />, 'base')}
       {degraus.map((d) => {
         const larg = `${(Math.abs(d.valor) / maior) * 50}%`
         const ganho = d.valor > 0
@@ -131,7 +132,7 @@ export function PonteDiferencas({ base, cenario, degraus, rotulo, aoClicar }: {
           d.nome, d,
         )
       })}
-      {linha(<b><Termo contexto="programa-ponte">Receita líquida do cenário</Termo></b>, brl(cenario), <span className="absolute inset-y-1 left-0 right-0 rounded-sm bg-tinta/80" />, 'cenario')}
+      {linha(<b><Termo contexto="programa-ponte">{tr('Receita líquida do cenário', 'Scenario net revenue')}</Termo></b>, brl(cenario), <span className="absolute inset-y-1 left-0 right-0 rounded-sm bg-tinta/80" />, 'cenario')}
     </div>
   )
 }

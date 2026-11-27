@@ -8,6 +8,7 @@ import type { Tom } from '@/componentes/base'
 import { supabase, exigir } from '@/lib/supabase'
 import { useSessao } from '@/lib/sessao'
 import { PERIODO_FIM, PERIODO_INICIO } from '@/lib/datas'
+import { tr } from '@/lib/idioma'
 import { rpc, useConsulta, useMutacaoInvalida } from './consulta'
 
 /* ------------------------------------------------------------ regras e rótulos */
@@ -21,28 +22,51 @@ export type Faixa = 'alto' | 'medio' | 'baixo'
 
 /** Filas por tipo, na ordem da ficha, com a regra em uma frase. */
 export const TIPOS: { tipo: TipoAnomalia; rotulo: string; regra: string }[] = [
-  { tipo: 'geotag_distante', rotulo: 'Foto longe da loja', regra: 'A geotag da foto de evidência fica a mais de 5 km da loja ou a data da foto cai fora da janela da ação.' },
-  { tipo: 'evidencia_repetida', rotulo: 'Evidência repetida', regra: 'Imagem igual à de outra ação, com nota de conformidade abaixo de 50.' },
-  { tipo: 'queda_apos_apuracao', rotulo: 'Queda após apuração', regra: 'Os litros do mês seguinte à apuração ficam mais de 10% abaixo do mesmo mês do ano anterior.' },
-  { tipo: 'prebate_sem_devolucao', rotulo: 'Prebate sem devolução', regra: 'Clawback com saldo a devolver há mais de 60 dias, sem marcação de devolvido.' },
-  { tipo: 'base_paralela', rotulo: 'Base paralela', regra: 'Compra de base ÷ uso da máquina abaixo de 0,90 por 2 meses seguidos.' },
-  { tipo: 'evidencia_invalida', rotulo: 'Evidência inválida', regra: 'Recusa por evidência inválida ou fraude na Central de Evidências (casos confirmados).' },
+  {
+    tipo: 'geotag_distante', rotulo: tr('Foto longe da loja', 'Photo taken far from the store'),
+    regra: tr('A geotag da foto de evidência fica a mais de 5 km da loja ou a data da foto cai fora da janela da ação.',
+      "The geotag of the proof-of-execution photo is more than 5 km from the store, or the photo date falls outside the action window."),
+  },
+  {
+    tipo: 'evidencia_repetida', rotulo: tr('Evidência repetida', 'Duplicate photo'),
+    regra: tr('Imagem igual à de outra ação, com nota de conformidade abaixo de 50.', 'Same image as another action, with a compliance score below 50.'),
+  },
+  {
+    tipo: 'queda_apos_apuracao', rotulo: tr('Queda após apuração', 'Drop after settlement'),
+    regra: tr('Os litros do mês seguinte à apuração ficam mais de 10% abaixo do mesmo mês do ano anterior.',
+      'Liters in the month after settlement are more than 10% below the same month of the prior year.'),
+  },
+  {
+    tipo: 'prebate_sem_devolucao', rotulo: tr('Prebate sem devolução', 'Prebate not repaid'),
+    regra: tr('Clawback com saldo a devolver há mais de 60 dias, sem marcação de devolvido.',
+      'Clawback with a balance to recover for more than 60 days, not marked as repaid.'),
+  },
+  {
+    tipo: 'base_paralela', rotulo: tr('Base paralela', 'Parallel tint base'),
+    regra: tr('Compra de base ÷ uso da máquina abaixo de 0,90 por 2 meses seguidos.', 'Base purchases ÷ machine usage below 0.90 for 2 months in a row.'),
+  },
+  {
+    tipo: 'evidencia_invalida', rotulo: tr('Evidência inválida', 'Invalid evidence'),
+    regra: tr('Recusa por evidência inválida ou fraude na Central de Evidências (casos confirmados).',
+      'Rejection for invalid evidence or fraud in the Evidence center (confirmed cases).'),
+  },
 ]
 export const ROTULO_TIPO = Object.fromEntries(TIPOS.map((t) => [t.tipo, t.rotulo])) as Record<TipoAnomalia, string>
 
 export const STATUS: Record<StatusAnomalia, { rotulo: string; tom: Tom }> = {
-  aberta: { rotulo: 'Aberto', tom: 'atencao' },
-  em_analise: { rotulo: 'Em análise', tom: 'info' },
-  confirmada: { rotulo: 'Confirmado', tom: 'critico' },
-  descartada: { rotulo: 'Descartado', tom: 'neutro' },
-  recuperada: { rotulo: 'Recuperado', tom: 'ok' },
-  recuperada_parcial: { rotulo: 'Recuperado em parte', tom: 'ok' },
+  aberta: { rotulo: tr('Aberto', 'Open'), tom: 'atencao' },
+  em_analise: { rotulo: tr('Em análise', 'Under review'), tom: 'info' },
+  confirmada: { rotulo: tr('Confirmado', 'Confirmed'), tom: 'critico' },
+  descartada: { rotulo: tr('Descartado', 'Dismissed'), tom: 'neutro' },
+  recuperada: { rotulo: tr('Recuperado', 'Recovered'), tom: 'ok' },
+  recuperada_parcial: { rotulo: tr('Recuperado em parte', 'Partially recovered'), tom: 'ok' },
 }
 
-export const FAIXA: Record<Faixa, { rotulo: string; tom: Tom; texto: string }> = {
-  alto: { rotulo: 'Alto', tom: 'critico', texto: 'abre caso' },
-  medio: { rotulo: 'Médio', tom: 'atencao', texto: 'fila de revisão' },
-  baixo: { rotulo: 'Baixo', tom: 'neutro', texto: 'só registro' },
+/** `chave`: rótulo em português, para montar a chave do glossário ("Faixa Alto", "Score Alto"). */
+export const FAIXA: Record<Faixa, { rotulo: string; chave: string; tom: Tom; texto: string }> = {
+  alto: { rotulo: tr('Alto', 'High'), chave: 'Alto', tom: 'critico', texto: tr('abre caso', 'opens a case') },
+  medio: { rotulo: tr('Médio', 'Medium'), chave: 'Médio', tom: 'atencao', texto: tr('fila de revisão', 'review queue') },
+  baixo: { rotulo: tr('Baixo', 'Low'), chave: 'Baixo', tom: 'neutro', texto: tr('só registro', 'logged only') },
 }
 
 /** Faixas do score [proposta]: ≥ 60 Alto; 30 a 59 Médio; < 30 Baixo. */
@@ -53,15 +77,24 @@ export function faixaDoScore(score: number): Faixa {
 }
 
 export const DECISAO: Record<Decisao, { rotulo: string; efeito: string }> = {
-  confirmar_recuperar: { rotulo: 'Confirmar e recuperar', efeito: 'Confirma a irregularidade e registra como o dinheiro volta.' },
-  confirmar_sem_recuperacao: { rotulo: 'Confirmar sem recuperação', efeito: 'Confirma a irregularidade; o valor não volta (fica registrado como perda).' },
-  descartar: { rotulo: 'Descartar', efeito: 'O sinal não se confirmou; o caso fecha sem efeito na nota de crédito.' },
+  confirmar_recuperar: {
+    rotulo: tr('Confirmar e recuperar', 'Confirm and recover'),
+    efeito: tr('Confirma a irregularidade e registra como o dinheiro volta.', 'Confirms the irregularity and records how the money comes back.'),
+  },
+  confirmar_sem_recuperacao: {
+    rotulo: tr('Confirmar sem recuperação', 'Confirm without recovery'),
+    efeito: tr('Confirma a irregularidade; o valor não volta (fica registrado como perda).', 'Confirms the irregularity; the amount does not come back (it is recorded as a loss).'),
+  },
+  descartar: {
+    rotulo: tr('Descartar', 'Dismiss'),
+    efeito: tr('O sinal não se confirmou; o caso fecha sem efeito na nota de crédito.', 'The signal was not confirmed; the case closes with no effect on the credit note.'),
+  },
 }
 
 export const FORMA: Record<FormaRecuperacao, string> = {
-  reter_extracao: 'Reter na extração para NC',
-  compensar_verba: 'Compensar em verba futura',
-  cancelar_acao: 'Cancelar a ação',
+  reter_extracao: tr('Reter na extração para NC', 'Hold in the credit note extraction'),
+  compensar_verba: tr('Compensar em verba futura', 'Offset against a future allowance'),
+  cancelar_acao: tr('Cancelar a ação', 'Cancel the action'),
 }
 
 /** Dias à frente que contam como "vence em breve" (+10 no score) [proposta]. */
@@ -95,8 +128,12 @@ export function aguardaDiretoria(a: AnomaliaLinha): boolean {
 
 /** Situação para a tela: o status do caso, ou com quem está a decisão quando ainda está aberto. */
 export function situacao(a: AnomaliaLinha): { rotulo: string; tom: Tom } {
-  if (aguardaDiretoria(a)) return { rotulo: 'Aguardando Diretoria', tom: 'info' }
-  if (a.aberto) return { rotulo: a.status === 'em_analise' ? 'Em análise · aguardando Controller' : 'Aguardando Controller', tom: a.status === 'em_analise' ? 'info' : 'atencao' }
+  if (aguardaDiretoria(a)) return { rotulo: tr('Aguardando Diretoria', 'Awaiting Leadership'), tom: 'info' }
+  if (a.aberto) {
+    return a.status === 'em_analise'
+      ? { rotulo: tr('Em análise · aguardando Controller', 'Under review · awaiting Controller'), tom: 'info' }
+      : { rotulo: tr('Aguardando Controller', 'Awaiting Controller'), tom: 'atencao' }
+  }
   return STATUS[a.status]
 }
 
@@ -269,19 +306,24 @@ export interface FiltrosTrilha {
 export const POR_PAGINA_TRILHA = 25
 
 export const ROTULO_ENTIDADE: Record<string, string> = {
-  acao: 'Ação', anomalia: 'Caso de auditoria', claim: 'Claim', evidencia: 'Evidência', jbp: 'JBP', trilha: 'Trilha',
+  acao: tr('Ação', 'Action'), anomalia: tr('Caso de auditoria', 'Audit case'), claim: 'Claim',
+  evidencia: tr('Evidência', 'Evidence'), jbp: 'JBP', trilha: tr('Trilha', 'Trail'),
 }
 
 export const ROTULO_EVENTO: Record<string, string> = {
-  acao_criada: 'Ação criada', aprovacao_aprovado: 'Aprovação', extraida: 'Extraída para NC', nc_emitida: 'NC emitida',
-  anomalia_detectada: 'Caso aberto', anomalia_confirmada: 'Caso confirmado', anomalia_recuperada: 'Caso confirmado com recuperação',
-  anomalia_descartada: 'Caso descartado', anomalia_enviada_diretoria: 'Decisão enviada à Diretoria',
-  anomalia_devolvida_controller: 'Decisão devolvida ao Controller', claim_aberto: 'Claim aberto', claim_validado: 'Claim validado',
-  evidencia_ajuste: 'Evidência devolvida para ajuste', evidencia_recusada: 'Evidência recusada', evidencia_validada: 'Evidência aceita',
-  jbp_aceito: 'JBP aceito', jbp_aprovacao_aprovado: 'Aprovação de JBP', trilha_exportada: 'Trilha exportada',
+  acao_criada: tr('Ação criada', 'Action created'), aprovacao_aprovado: tr('Aprovação', 'Approval'),
+  extraida: tr('Extraída para NC', 'Extracted for credit note'), nc_emitida: tr('NC emitida', 'Credit note issued'),
+  anomalia_detectada: tr('Caso aberto', 'Case opened'), anomalia_confirmada: tr('Caso confirmado', 'Case confirmed'),
+  anomalia_recuperada: tr('Caso confirmado com recuperação', 'Case confirmed with recovery'),
+  anomalia_descartada: tr('Caso descartado', 'Case dismissed'), anomalia_enviada_diretoria: tr('Decisão enviada à Diretoria', 'Decision sent to Leadership'),
+  anomalia_devolvida_controller: tr('Decisão devolvida ao Controller', 'Decision sent back to the Controller'),
+  claim_aberto: tr('Claim aberto', 'Claim opened'), claim_validado: tr('Claim validado', 'Claim validated'),
+  evidencia_ajuste: tr('Evidência devolvida para ajuste', 'Evidence sent back for revision'), evidencia_recusada: tr('Evidência recusada', 'Evidence rejected'),
+  evidencia_validada: tr('Evidência aceita', 'Evidence accepted'),
+  jbp_aceito: tr('JBP aceito', 'JBP accepted'), jbp_aprovacao_aprovado: tr('Aprovação de JBP', 'JBP approval'), trilha_exportada: tr('Trilha exportada', 'Trail exported'),
 }
 
-export const ROTULO_ORIGEM: Record<string, string> = { seed: 'Histórico', demo: 'Demonstração', sistema: 'Sistema' }
+export const ROTULO_ORIGEM: Record<string, string> = { seed: tr('Histórico', 'Historical'), demo: tr('Demonstração', 'Demo'), sistema: tr('Sistema', 'System') }
 
 function aplicarFiltros<Q extends { gte: (c: string, v: string) => Q; lte: (c: string, v: string) => Q; ilike: (c: string, v: string) => Q; eq: (c: string, v: string) => Q }>(q: Q, f: FiltrosTrilha): Q {
   let r = q

@@ -7,6 +7,8 @@ import {
 import { clsx } from 'clsx'
 import type { NivelPrazo } from '@/lib/datas'
 import { usePodeAbrir } from '@/lib/acesso'
+import { SEM_VALOR } from '@/lib/formato'
+import { tr } from '@/lib/idioma'
 import { Dica, Termo, textoDaDica, type FonteDica } from './Dica'
 
 export function cx(...classes: Parameters<typeof clsx>): string {
@@ -170,11 +172,11 @@ const SEG: Record<string, { nome: string; classe: string }> = {
 }
 
 export function nomeSegmento(codigo: string | null | undefined): string {
-  return codigo ? SEG[codigo]?.nome ?? codigo : 'n/d'
+  return codigo ? SEG[codigo]?.nome ?? codigo : SEM_VALOR
 }
 
 export function SeloSegmento({ codigo, grande }: { codigo: string | null | undefined; grande?: boolean }) {
-  if (!codigo) return <span className="text-tinta-3">n/d</span>
+  if (!codigo) return <span className="text-tinta-3">{SEM_VALOR}</span>
   const s = SEG[codigo]
   return (
     <span className={cx('inline-flex items-center rounded-full font-semibold tracking-[-0.01em]', s?.classe,
@@ -201,7 +203,9 @@ type KpiCardProps = {
 }
 
 /** KPI clicável: leva à lista filtrada (nível 2 do drill-down). */
-const UNIDADES_KPI = /^(.*\d)\s(mi|mil L|mil|meses|mês|dias|L)$/
+const UNIDADES_KPI = /^(.*\d)\s(mi|mil L|mil|meses|mês|dias|months|month|days|L)$/
+/** Escala colada ao número, como sai em inglês: "48.2M", "180K". */
+const ESCALA_KPI = /^(.*\d)(M|K)$/
 
 /** Separa "R$ 385,1 mil" em prefixo, número e unidade para o valor caber numa linha com a unidade menor. */
 function partesValorKpi(valor: string, prefixo?: string): { pre?: string; nucleo: string; suf?: string } {
@@ -209,7 +213,7 @@ function partesValorKpi(valor: string, prefixo?: string): { pre?: string; nucleo
   let pre = prefixo
   const moeda = /^([−+]?)R\$\s(.+)$/.exec(nucleo)
   if (!pre && moeda) { pre = 'R$'; nucleo = `${moeda[1]}${moeda[2]}` }
-  const unidade = UNIDADES_KPI.exec(nucleo)
+  const unidade = UNIDADES_KPI.exec(nucleo) ?? ESCALA_KPI.exec(nucleo)
   return unidade ? { pre, nucleo: unidade[1], suf: unidade[2] } : { pre, nucleo }
 }
 
@@ -221,7 +225,7 @@ function ValorKpi({ valor, prefixo, destaque }: { valor: ReactNode; prefixo?: st
       {/* Prefixo passado pela tela mantém o espaçamento da F4; o separado do texto mantém o espaço no texto da página */}
       {prefixo ? <small className={cx('mr-1', unidade)}>{prefixo}</small> : p.pre && <><small className={unidade}>{p.pre}</small>{' '}</>}
       {p.nucleo}
-      {p.suf && <>{' '}<small className={unidade}>{p.suf}</small></>}
+      {p.suf && <>{p.suf === 'M' || p.suf === 'K' ? '' : ' '}<small className={unidade}>{p.suf}</small></>}
     </span>
   )
 }
@@ -265,7 +269,7 @@ export function KpiCard({ rotulo, valor, prefixo, comparacao, para: destino, des
 
 export function GradeKpis({ children, colunas = 4 }: { children: ReactNode; colunas?: 3 | 4 | 5 | 6 }) {
   const mapa = { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-3 2xl:grid-cols-6' }
-  return <section aria-label="Indicadores principais" className={cx('grid gap-5 sm:grid-cols-2', mapa[colunas])}>{children}</section>
+  return <section aria-label={tr('Indicadores principais', 'Key metrics')} className={cx('grid gap-5 sm:grid-cols-2', mapa[colunas])}>{children}</section>
 }
 
 /** Par ROI: ingênuo ao lado do líquido, sempre os dois. */
@@ -273,13 +277,13 @@ export function ParRoi({ ingenuo, liquido, grande }: { ingenuo: string; liquido:
   return (
     <div className="grid grid-cols-2 gap-4">
       <div className="rounded-md bg-superficie-2 p-4">
-        <span className="text-[13px] font-medium text-tinta-2"><Termo>Ingênuo</Termo></span>
+        <span className="text-[13px] font-medium text-tinta-2"><Termo>{tr('Ingênuo', 'Naive')}</Termo></span>
         <div className={cx('num mt-1 font-semibold leading-tight text-tinta-2', grande ? 'text-[36px]' : 'text-[26px]')}>{ingenuo}</div>
       </div>
       <div className="rounded-md bg-acento-suave p-4">
-        <span className="text-[13px] font-medium text-tinta-2"><Termo>Líquido</Termo></span>
+        <span className="text-[13px] font-medium text-tinta-2"><Termo>{tr('Líquido', 'Net')}</Termo></span>
         <div className={cx('num mt-1 font-semibold leading-tight text-acento-forte', grande ? 'text-[36px]' : 'text-[26px]')}>{liquido}</div>
-        {liquido.startsWith('−') && <span className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-critico"><OctagonAlert aria-hidden className="h-3.5 w-3.5" />ROI negativo</span>}
+        {liquido.startsWith('−') && <span className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-critico"><OctagonAlert aria-hidden className="h-3.5 w-3.5" />{tr('ROI negativo', 'Negative ROI')}</span>}
       </div>
     </div>
   )
@@ -357,7 +361,7 @@ export function Stepper({ passos }: { passos: Passo[] }) {
           <h3 className={cx('mt-3 text-[14px] tracking-[-0.01em]', p.estado === 'atual' && 'text-acento-forte')}>{p.titulo}</h3>
           <p className="mt-0.5 text-[13px] text-tinta-2">{p.detalhe}</p>
           {p.selo && <div className="mt-2">{p.selo}</div>}
-          <span className="sr-only">{p.estado === 'feito' ? 'concluída' : p.estado === 'atual' ? 'etapa atual' : p.estado === 'recusado' ? 'recusada' : 'a seguir'}</span>
+          <span className="sr-only">{p.estado === 'feito' ? tr('concluída', 'completed') : p.estado === 'atual' ? tr('etapa atual', 'current step') : p.estado === 'recusado' ? tr('recusada', 'rejected') : tr('a seguir', 'up next')}</span>
         </li>
       ))}
     </ol>
@@ -382,7 +386,7 @@ export function Timeline({ itens }: { itens: { quando: string; texto: ReactNode 
 
 /* ---------------------------------------------------------------- "Como calculamos" */
 
-export function ComoCalculamos({ children, titulo = 'Como calculamos', aberto }: { children: ReactNode; titulo?: string; aberto?: boolean }) {
+export function ComoCalculamos({ children, titulo = tr('Como calculamos', 'How we calculate'), aberto }: { children: ReactNode; titulo?: string; aberto?: boolean }) {
   const [abrir, setAbrir] = useState(Boolean(aberto))
   return (
     <div className="rounded-md bg-superficie-2">
@@ -409,7 +413,7 @@ export function EstadoVazio({ titulo, texto, acao }: { titulo: string; texto?: s
   )
 }
 
-export function Carregando({ texto = 'Carregando os dados' }: { texto?: string }) {
+export function Carregando({ texto = tr('Carregando os dados', 'Loading data') }: { texto?: string }) {
   return (
     <div role="status" className="flex items-center gap-2 py-10 text-[13px] text-tinta-2">
       <Loader2 aria-hidden className="h-4 w-4 animate-spin" />{texto}
@@ -430,16 +434,16 @@ export function Erro({ mensagem, aoTentarDeNovo }: ErroProps) {
     <div role="alert" className="flex items-start gap-3 rounded-md bg-critico-bg p-4 text-[14px] text-critico">
       <OctagonAlert aria-hidden className="mt-0.5 h-4 w-4 flex-none" />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Não conseguimos carregar estes dados. Tente de novo; se continuar, avise o time do AIM.</p>
+        <p className="font-semibold">{tr('Não conseguimos carregar estes dados. Tente de novo; se continuar, avise o time do AIM.', 'We could not load this data. Try again; if it keeps happening, let the AIM team know.')}</p>
         {aoTentarDeNovo && (
           <button type="button" onClick={aoTentarDeNovo}
             className="mt-3 inline-flex h-[34px] items-center gap-1.5 rounded-sm bg-superficie px-4 text-[13px] font-semibold text-tinta shadow-[inset_0_0_0_1px_var(--c-borda-campo)] hover:bg-superficie-2">
-            <RotateCcw aria-hidden className="h-4 w-4" />Tentar de novo
+            <RotateCcw aria-hidden className="h-4 w-4" />{tr('Tentar de novo', 'Try again')}
           </button>
         )}
         {mensagem && (
           <details className="mt-3 text-[13px] text-tinta-2">
-            <summary className="cursor-pointer font-medium">Detalhes técnicos (para o time)</summary>
+            <summary className="cursor-pointer font-medium">{tr('Detalhes técnicos (para o time)', 'Technical details (for the team)')}</summary>
             <p className="mt-1 break-words font-mono text-[12px]">{mensagem}</p>
           </details>
         )}
@@ -473,7 +477,7 @@ export function Abas({ itens, rotulo }: { itens: { rotulo: string; ativo: boolea
 }
 
 /** Alternador "Ver como tabela" de todo gráfico (contrato da direção C). */
-export function VerComoTabela({ tabela, children, rotulo = 'gráfico' }: { tabela: ReactNode; children: ReactNode; rotulo?: string }) {
+export function VerComoTabela({ tabela, children, rotulo = tr('gráfico', 'chart') }: { tabela: ReactNode; children: ReactNode; rotulo?: string }) {
   const [comoTabela, setComoTabela] = useState(false)
   return (
     <div>
@@ -481,7 +485,7 @@ export function VerComoTabela({ tabela, children, rotulo = 'gráfico' }: { tabel
       <div className="mb-1 flex justify-end">
         {/* sem aria-pressed: o rótulo já muda com o estado (evita leitura dupla); min-h-6 dá alvo de 24 px */}
         <button type="button" className="link-acento min-h-6" onClick={() => setComoTabela((v) => !v)}>
-          {comoTabela ? `Ver como ${rotulo}` : 'Ver como tabela'}
+          {comoTabela ? tr(`Ver como ${rotulo}`, `View as ${rotulo}`) : tr('Ver como tabela', 'View as table')}
         </button>
       </div>
       {comoTabela ? <div className="overflow-x-auto">{tabela}</div> : children}

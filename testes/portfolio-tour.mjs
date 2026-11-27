@@ -20,7 +20,8 @@ function registrar(cena, ok, detalhe) {
 async function contexto(navegador, largura = 1440, altura = 900) {
   const ctx = await navegador.newContext({ viewport: { width: largura, height: altura }, locale: 'pt-BR' })
   // as boas-vindas da primeira visita cobririam a tela: o roteiro entra como visitante que já as viu
-  await ctx.addInitScript(() => { window.localStorage.setItem('aim-boas-vindas', 'vista') })
+  // roteiro em português (os textos conferidos são os da versão PT; o inglês tem o roteiro portfolio-guia com AIM_IDIOMA=en)
+  await ctx.addInitScript(() => { window.localStorage.setItem('aim-boas-vindas', 'vista'); window.localStorage.setItem('aim-idioma', 'pt') })
   const pagina = await ctx.newPage()
   pagina.on('pageerror', (e) => erros.push(`${pagina.url()} :: ${e.message}`))
   pagina.on('console', (m) => { if (m.type() === 'error') erros.push(`${pagina.url()} :: ${m.text()}`) })

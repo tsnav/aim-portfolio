@@ -16,6 +16,7 @@ import {
 } from '@/dados/evidencias'
 import { brl, brlCheio, data, dataCurta, pct } from '@/lib/formato'
 import { explicar } from '@/lib/glossario'
+import { EN, LOCALE, tr } from '@/lib/idioma'
 import { NOME_PAPEL, podeAcessar } from '@/lib/perfis'
 import { usePerfil } from '@/lib/sessao'
 import { supabase, exigir } from '@/lib/supabase'
@@ -37,7 +38,7 @@ function Confere({ ok, children }: { ok: boolean | null; children: React.ReactNo
 }
 
 function km(v: number): string {
-  return `${v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`
+  return `${v.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`
 }
 
 /** Metadados da evidência. Data e local da foto (geotag) só para os perfis de controle. */
@@ -47,16 +48,19 @@ function Metadados({ e, controle }: { e: EvidenciaLinha; controle: boolean }) {
   const dist = e.distancia_km === null ? null : Number(e.distancia_km)
   const localOk = dist !== null ? dist <= RAIO_GEOTAG_KM : null
   const linhas: [string, React.ReactNode][] = [
-    ['Enviada em', `${data(e.enviada_em)} por ${QUEM_ENVIA[e.enviado_por].toLowerCase()}`],
-    ['Período da ação', `${data(e.inicio)} a ${data(e.fim)}`],
+    [tr('Enviada em', 'Submitted on'), tr(`${data(e.enviada_em)} por ${QUEM_ENVIA[e.enviado_por].toLowerCase()}`, `${data(e.enviada_em)} by ${QUEM_ENVIA[e.enviado_por].toLowerCase()}`)],
+    [tr('Período da ação', 'Action period'), tr(`${data(e.inicio)} a ${data(e.fim)}`, `${data(e.inicio)} to ${data(e.fim)}`)],
   ]
   if (foto && controle) {
-    linhas.push(['Data da foto', <Confere key="d" ok={dataOk}>{e.data_foto ? `${data(e.data_foto)}, ${dataOk ? 'dentro' : 'fora'} da janela da ação` : 'Sem data na foto'}</Confere>])
-    linhas.push(['Geotag', <Confere key="l" ok={localOk}>{dist !== null
-      ? `${e.cidade_foto ?? 'local da foto'}, a ${km(dist)} da loja em ${e.cidade_loja} (aceito até ${RAIO_GEOTAG_KM} km)`
+    linhas.push([tr('Data da foto', 'Photo date'), <Confere key="d" ok={dataOk}>{e.data_foto
+      ? tr(`${data(e.data_foto)}, ${dataOk ? 'dentro' : 'fora'} da janela da ação`, `${data(e.data_foto)}, ${dataOk ? 'inside' : 'outside'} the action window`)
+      : tr('Sem data na foto', 'No date on the photo')}</Confere>])
+    linhas.push([tr('Geotag', 'Geotag'), <Confere key="l" ok={localOk}>{dist !== null
+      ? tr(`${e.cidade_foto ?? 'local da foto'}, a ${km(dist)} da loja em ${e.cidade_loja} (aceito até ${RAIO_GEOTAG_KM} km)`,
+        `${e.cidade_foto ?? 'photo location'}, ${km(dist)} from the store in ${e.cidade_loja} (accepted up to ${RAIO_GEOTAG_KM} km)`)
       : SEM_GEOTAG}</Confere>])
   } else if (!foto) {
-    linhas.push(['Tipo de arquivo', 'Documento'])
+    linhas.push([tr('Tipo de arquivo', 'File type'), tr('Documento', 'Document')])
   }
   return (
     <dl className="grid grid-cols-[minmax(110px,auto)_1fr] gap-x-4 gap-y-2.5 text-[14px]">
@@ -71,9 +75,10 @@ function SinalGeotag({ id }: { id: number }) {
   const g = q.data
   if (!g || !g.sinal) return null
   return (
-    <Cartao rotulo="Sinal de geotag">
-      <CabecalhoCartao titulo={`Sinal de auditoria: ${g.motivo ?? 'geotag não confere'}`} dica={explicar('Sinal de auditoria', 'claims-evidencia')}
-        sub="Visível só para Controller, Diretoria, Gerente Sênior e Finanças; o cliente e o vendedor não veem este sinal" />
+    <Cartao rotulo={tr('Sinal de geotag', 'Geotag signal')}>
+      <CabecalhoCartao titulo={tr(`Sinal de auditoria: ${g.motivo ?? 'geotag não confere'}`, `Audit signal: ${g.motivo ?? 'geotag does not match'}`)} dica={explicar('Sinal de auditoria', 'claims-evidencia')}
+        sub={tr('Visível só para Controller, Diretoria, Gerente Sênior e Finanças; o cliente e o vendedor não veem este sinal',
+          'Visible only to Controller, Leadership, Senior Manager and Finance; the customer and the sales rep do not see this signal')} />
       <MapaGeotag g={g} />
     </Cartao>
   )
@@ -81,15 +86,15 @@ function SinalGeotag({ id }: { id: number }) {
 
 function NotaComponentes({ e, controle }: { e: EvidenciaLinha; controle: boolean }) {
   const c = e.nota_componentes
-  if (!c || e.nota_conformidade === null) return <p className="text-[14px] text-tinta-2">Este item ainda não tem nota.</p>
+  if (!c || e.nota_conformidade === null) return <p className="text-[14px] text-tinta-2">{tr('Este item ainda não tem nota.', 'This item has no score yet.')}</p>
   const faixa = e.risco ? RISCO[e.risco] : null
   // a checagem de local da foto só aparece para os perfis de controle; para os demais vira "Outras conferências"
   const local: [string, number, number] = controle && c.local !== undefined
-    ? ['Local confere com a loja', c.local, NOTA.pesos.local]
-    : ['Outras conferências', c.outras ?? c.local ?? 0, NOTA.pesos.local]
+    ? [tr('Local confere com a loja', 'Location matches the store'), c.local, NOTA.pesos.local]
+    : [tr('Outras conferências', 'Other checks'), c.outras ?? c.local ?? 0, NOTA.pesos.local]
   const partes: [string, number, number][] = [
-    ['Imagem inédita', c.imagem, NOTA.pesos.imagem], local,
-    ['Data dentro do período', c.data, NOTA.pesos.data], ['Itens do checklist visíveis', c.checklist, NOTA.pesos.checklist],
+    [tr('Imagem inédita', 'New image'), c.imagem, NOTA.pesos.imagem], local,
+    [tr('Data dentro do período', 'Date within the period'), c.data, NOTA.pesos.data], [tr('Itens do checklist visíveis', 'Checklist items visible'), c.checklist, NOTA.pesos.checklist],
   ]
   const itens = c.itens_checklist
   return (
@@ -101,25 +106,27 @@ function NotaComponentes({ e, controle }: { e: EvidenciaLinha; controle: boolean
       <ul className="flex flex-col gap-2.5">
         {partes.map(([r, v, max]) => (
           <li key={r} className="text-[14px]">
-            <div className="flex justify-between gap-3"><Termo contexto="claims-evidencia">{r}</Termo><b className="num">{v} de {max}</b></div>
+            <div className="flex justify-between gap-3"><Termo contexto="claims-evidencia">{r}</Termo><b className="num">{v} {tr('de', 'of')} {max}</b></div>
             <div className="mt-1 h-1.5 rounded-full bg-superficie-2"><div className={cx('h-full rounded-full', v === 0 ? 'bg-critico' : v < max ? 'bg-atencao' : 'bg-tinta')} style={{ width: `${Math.max(v === 0 ? 3 : 0, (v / max) * 100)}%` }} /></div>
           </li>
         ))}
       </ul>
       {itens && eFoto(e.item, e.enviado_por) && (
         <div>
-          <h3 className="mb-2 text-[14px]"><Termo contexto="claims-evidencia">Checklist do tipo</Termo></h3>
+          <h3 className="mb-2 text-[14px]"><Termo contexto="claims-evidencia">{tr('Checklist do tipo', 'Checklist for this type')}</Termo></h3>
           <ul className="flex flex-col gap-1.5 text-[14px]">
-            {([['produto', 'Produto exposto'], ['material', 'Material de ponto de venda'], ['loja', 'Loja identificável']] as const).map(([k, r]) => {
+            {([['produto', tr('Produto exposto', 'Product on display')], ['material', tr('Material de ponto de venda', 'Point-of-sale material')], ['loja', tr('Loja identificável', 'Identifiable store')]] as const).map(([k, r]) => {
               const v = itens[k] ?? 0
-              return <li key={k}><Confere ok={v > 0}><Termo contexto="claims-evidencia">{r}</Termo> <span className="num text-tinta-2">({v} de {NOTA.checklist[k]})</span></Confere></li>
+              return <li key={k}><Confere ok={v > 0}><Termo contexto="claims-evidencia">{r}</Termo> <span className="num text-tinta-2">({v} {tr('de', 'of')} {NOTA.checklist[k]})</span></Confere></li>
             })}
           </ul>
         </div>
       )}
       <ComoCalculamos>
         <p>{partes.map(([, v]) => v).join(' + ')} = {e.nota_conformidade}</p>
-        <p>Faixas: {NOTA.conforme} ou mais conforme; {NOTA.revisao} a {NOTA.conforme - 1} revisar; abaixo de {NOTA.revisao} risco.</p>
+        {EN
+          ? <p>Bands: {NOTA.conforme} or more compliant; {NOTA.revisao} to {NOTA.conforme - 1} review; below {NOTA.revisao} at risk.</p>
+          : <p>Faixas: {NOTA.conforme} ou mais conforme; {NOTA.revisao} a {NOTA.conforme - 1} revisar; abaixo de {NOTA.revisao} risco.</p>}
       </ComoCalculamos>
     </div>
   )
@@ -129,24 +136,27 @@ function Gemea({ e, g, controle }: { e: EvidenciaLinha; g: EvidenciaLinha | null
   const lado = (x: EvidenciaLinha, titulo: string) => (
     <div className="flex flex-col gap-3">
       <h3 className="text-[14px] text-tinta-2">{titulo}</h3>
-      <FotoEvidencia id={x.id} item={x.item} enviadoPor={x.enviado_por} caminho={x.arquivo_path} hash={x.hash_imagem} rotulo={`Foto da ${x.acao_codigo}`} semLegenda />
+      <FotoEvidencia id={x.id} item={x.item} enviadoPor={x.enviado_por} caminho={x.arquivo_path} hash={x.hash_imagem} rotulo={tr(`Foto da ${x.acao_codigo}`, `Photo for ${x.acao_codigo}`)} semLegenda />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Cliente</Termo></dt><dd><b>{x.cliente}</b></dd>
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Ação</Termo></dt><dd className="num">{x.acao_codigo} · {brl(x.valor)}</dd>
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Loja em</Termo></dt><dd>{x.cidade_loja}{controle && x.cidade_foto ? `; foto em ${x.cidade_foto}` : ''}</dd>
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Vendedor</Termo></dt><dd>{x.vendedor}</dd>
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Assinatura</Termo></dt><dd className="num">{x.hash_imagem ? x.hash_imagem.slice(0, 8) : 'n/d'}</dd>
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Nota</Termo></dt><dd className="num">{x.nota_conformidade ?? 'n/d'}/100</dd>
-        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">Situação</Termo></dt><dd><StatusBadge tom={STATUS_EV[x.status]?.tom ?? 'neutro'} contexto="claims-evidencia-status">{STATUS_EV[x.status]?.rotulo ?? x.status}</StatusBadge></dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Cliente', 'Customer')}</Termo></dt><dd><b>{x.cliente}</b></dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Ação', 'Action')}</Termo></dt><dd className="num">{x.acao_codigo} · {brl(x.valor)}</dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Loja em', 'Store in')}</Termo></dt><dd>{x.cidade_loja}{controle && x.cidade_foto ? tr(`; foto em ${x.cidade_foto}`, `; photo in ${x.cidade_foto}`) : ''}</dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Vendedor', 'Sales rep')}</Termo></dt><dd>{x.vendedor}</dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Assinatura', 'Signature')}</Termo></dt><dd className="num">{x.hash_imagem ? x.hash_imagem.slice(0, 8) : tr('n/d', 'n/a')}</dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Nota', 'Score')}</Termo></dt><dd className="num">{x.nota_conformidade ?? tr('n/d', 'n/a')}/100</dd>
+        <dt className="text-tinta-2"><Termo contexto="claims-evidencia-gemea">{tr('Situação', 'Status')}</Termo></dt><dd><StatusBadge tom={STATUS_EV[x.status]?.tom ?? 'neutro'} contexto="claims-evidencia-status">{STATUS_EV[x.status]?.rotulo ?? x.status}</StatusBadge></dd>
       </dl>
     </div>
   )
   return (
-    <Cartao rotulo="Comparação com a outra ação">
-      <CabecalhoCartao titulo="A mesma imagem aparece em outra ação" contexto="claims-evidencia" sub={g ? `Mesma assinatura de arquivo em ${g.acao_codigo} (${g.cliente})${g.vendedor !== e.vendedor ? '; vendedores diferentes nas duas ações' : ''}` : 'A outra ação está fora da sua carteira.'} />
+    <Cartao rotulo={tr('Comparação com a outra ação', 'Comparison with the other action')}>
+      <CabecalhoCartao titulo={tr('A mesma imagem aparece em outra ação', 'The same image appears in another action')} contexto="claims-evidencia" sub={g
+        ? tr(`Mesma assinatura de arquivo em ${g.acao_codigo} (${g.cliente})${g.vendedor !== e.vendedor ? '; vendedores diferentes nas duas ações' : ''}`,
+          `Same file signature in ${g.acao_codigo} (${g.cliente})${g.vendedor !== e.vendedor ? '; different sales reps on the two actions' : ''}`)
+        : tr('A outra ação está fora da sua carteira.', 'The other action is outside your portfolio.')} />
       <div className="grid gap-6 md:grid-cols-2">
-        {lado(e, 'Esta evidência')}
-        {g ? lado(g, 'Outra ação') : <EstadoVazio titulo="Ação fora da sua carteira" />}
+        {lado(e, tr('Esta evidência', 'This evidence'))}
+        {g ? lado(g, tr('Outra ação', 'Other action')) : <EstadoVazio titulo={tr('Ação fora da sua carteira', 'Action outside your portfolio')} />}
       </div>
     </Cartao>
   )
@@ -157,7 +167,7 @@ function LinkCaso({ acaoId }: { acaoId: number }) {
   const ve = podeAcessar(usePerfil().papel, '/auditoria/anomalias')
   const q = useConsulta(['evidencia-caso', acaoId], async () => exigir<{ codigo: string }[]>(await supabase.from('anomalia').select('codigo').eq('acao_id', acaoId).order('id').limit(1)), ve)
   const codigo = q.data?.[0]?.codigo
-  return codigo ? <LinkAcento para={`/auditoria/anomalias/${codigo}`}>Abrir caso {codigo}</LinkAcento> : null
+  return codigo ? <LinkAcento para={`/auditoria/anomalias/${codigo}`}>{tr('Abrir caso', 'Open case')} {codigo}</LinkAcento> : null
 }
 
 export default function EvidenciaDetalhe() {
@@ -170,9 +180,10 @@ export default function EvidenciaDetalhe() {
   if (num === null || !q.data) {
     return (
       <>
-        <Migalhas itens={[{ rotulo: 'Evidências', para: '/evidencias' }, { rotulo: 'Não encontrada' }]} />
-        <CabecalhoPagina titulo="Evidência não encontrada" />
-        <EstadoVazio titulo="Nada para mostrar aqui" texto="Ela não existe ou está fora da sua carteira." acao={<LinkAcento para="/evidencias">Voltar à fila</LinkAcento>} />
+        <Migalhas itens={[{ rotulo: tr('Evidências', 'Evidence'), para: '/evidencias' }, { rotulo: tr('Não encontrada', 'Not found') }]} />
+        <CabecalhoPagina titulo={tr('Evidência não encontrada', 'Evidence not found')} />
+        <EstadoVazio titulo={tr('Nada para mostrar aqui', 'Nothing to show here')} texto={tr('Ela não existe ou está fora da sua carteira.', 'It does not exist or is outside your portfolio.')}
+          acao={<LinkAcento para="/evidencias">{tr('Voltar à fila', 'Back to the queue')}</LinkAcento>} />
       </>
     )
   }
@@ -183,16 +194,20 @@ export default function EvidenciaDetalhe() {
   const soGeotag = suspeitaSoGeotag(e)
   const aberta = ['enviada', 'suspeita', 'ajuste'].includes(status)
   const tempo = [
-    ...etapas.filter((x) => x.decidido_em).map((x) => ({ quando: x.decidido_em as string, texto: <>Ação {x.status === 'aprovado' ? 'aprovada' : x.status} por {NOME_PAPEL[x.papel] ?? x.papel}</> })),
-    ...(e.enviada_em ? [{ quando: e.enviada_em, texto: <>Evidência enviada por {QUEM_ENVIA[e.enviado_por].toLowerCase()}</> }] : []),
-    ...(status === 'suspeita' ? [{ quando: e.enviada_em ?? '', texto: <>Marcada como suspeita: {soGeotag ? 'foto longe da loja' : 'imagem repetida'}; {brl(e.valor_retido)} retidos</> }] : []),
-    ...(e.decidida_em ? [{ quando: e.decidida_em, texto: <>{st?.rotulo ?? e.status} por {NOME_PAPEL[e.decidida_por ?? ''] ?? e.decidida_por}{e.motivo ? `: ${e.motivo}` : ''}</> }] : []),
+    ...etapas.filter((x) => x.decidido_em).map((x) => ({ quando: x.decidido_em as string, texto: EN
+      ? <>Action {x.status === 'aprovado' ? 'approved' : x.status} by {NOME_PAPEL[x.papel] ?? x.papel}</>
+      : <>Ação {x.status === 'aprovado' ? 'aprovada' : x.status} por {NOME_PAPEL[x.papel] ?? x.papel}</> })),
+    ...(e.enviada_em ? [{ quando: e.enviada_em, texto: <>{tr('Evidência enviada por', 'Evidence submitted by')} {QUEM_ENVIA[e.enviado_por].toLowerCase()}</> }] : []),
+    ...(status === 'suspeita' ? [{ quando: e.enviada_em ?? '', texto: EN
+      ? <>Flagged as suspected: {soGeotag ? 'photo taken far from the store' : 'duplicate image'}; {brl(e.valor_retido)} on hold</>
+      : <>Marcada como suspeita: {soGeotag ? 'foto longe da loja' : 'imagem repetida'}; {brl(e.valor_retido)} retidos</> }] : []),
+    ...(e.decidida_em ? [{ quando: e.decidida_em, texto: <>{st?.rotulo ?? e.status} {tr('por', 'by')} {NOME_PAPEL[e.decidida_por ?? ''] ?? e.decidida_por}{e.motivo ? `: ${e.motivo}` : ''}</> }] : []),
   ].sort((a, b) => a.quando.localeCompare(b.quando)).map((x) => ({ ...x, quando: data(x.quando) }))
 
   return (
     <>
-      <Migalhas itens={[{ rotulo: 'Evidências', para: '/evidencias' }, { rotulo: `${e.acao_codigo} · ${e.item}` }]} />
-      <CabecalhoPagina titulo={e.item} pergunta="Esta evidência prova a execução? Aceito, peço ajuste ou recuso?"
+      <Migalhas itens={[{ rotulo: tr('Evidências', 'Evidence'), para: '/evidencias' }, { rotulo: `${e.acao_codigo} · ${e.item}` }]} />
+      <CabecalhoPagina titulo={e.item} pergunta={tr('Esta evidência prova a execução? Aceito, peço ajuste ou recuso?', 'Does this prove execution? Accept, request changes or reject?')}
         extra={(
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-tinta-2">
             <StatusBadge tom={st?.tom ?? 'neutro'} contexto="claims-evidencia-status">{st?.rotulo ?? status}</StatusBadge>
@@ -201,29 +216,36 @@ export default function EvidenciaDetalhe() {
             {aberta && <BadgePrazo {...prazoEvidencia(e)} />}
           </div>
         )}
-        acoes={<span className="flex flex-wrap items-center gap-4"><LinkCaso acaoId={e.acao_id} /><LinkAcento para={`/verbas/acoes/${e.acao_codigo}`}>Abrir a ação</LinkAcento></span>} />
+        acoes={<span className="flex flex-wrap items-center gap-4"><LinkCaso acaoId={e.acao_id} /><LinkAcento para={`/verbas/acoes/${e.acao_codigo}`}>{tr('Abrir a ação', 'Open the action')}</LinkAcento></span>} />
 
       {status === 'suspeita' && (
         <div role="alert" className="flex items-start gap-3 rounded-md bg-critico-bg p-4 text-[14px] text-critico">
           <OctagonAlert aria-hidden className="mt-0.5 h-4 w-4 flex-none" />
           <div className="text-tinta">{soGeotag
-            ? <><Termo dica={explicar('Suspeita: foto longe da loja', 'claims-evidencia')}><b className="text-critico">Suspeita: foto longe da loja.</b></Termo> {e.cidade_foto ? `A foto foi tirada em ${e.cidade_foto}` : 'A foto foi tirada'}{e.distancia_km !== null ? `, a ${km(Number(e.distancia_km))} da loja` : ''}. </>
-            : <><Termo dica={explicar('Suspeita de duplicidade', 'claims-evidencia')}><b className="text-critico">Suspeita de duplicidade.</b></Termo> {gemea ? <>A mesma imagem foi usada na {gemea.acao_codigo} ({gemea.cliente}), {STATUS_EV[gemea.status]?.rotulo.toLowerCase()}. </> : null}</>}
-            {brl(e.valor_retido)} retidos{Number(e.valor) > 0 ? ` (${pct(Number(e.valor_retido) / Number(e.valor))} do valor da ação)` : ''} até a decisão do Controller.</div>
+            ? (EN
+              ? <><Termo dica={explicar('Suspeita: foto longe da loja', 'claims-evidencia')}><b className="text-critico">Suspected: photo taken far from the store.</b></Termo> {e.cidade_foto ? `The photo was taken in ${e.cidade_foto}` : 'The photo was taken'}{e.distancia_km !== null ? `, ${km(Number(e.distancia_km))} from the store` : ''}. </>
+              : <><Termo dica={explicar('Suspeita: foto longe da loja', 'claims-evidencia')}><b className="text-critico">Suspeita: foto longe da loja.</b></Termo> {e.cidade_foto ? `A foto foi tirada em ${e.cidade_foto}` : 'A foto foi tirada'}{e.distancia_km !== null ? `, a ${km(Number(e.distancia_km))} da loja` : ''}. </>)
+            : (EN
+              ? <><Termo dica={explicar('Suspeita de duplicidade', 'claims-evidencia')}><b className="text-critico">Suspected duplicate.</b></Termo> {gemea ? <>The same image was used in {gemea.acao_codigo} ({gemea.cliente}), {STATUS_EV[gemea.status]?.rotulo.toLowerCase()}. </> : null}</>
+              : <><Termo dica={explicar('Suspeita de duplicidade', 'claims-evidencia')}><b className="text-critico">Suspeita de duplicidade.</b></Termo> {gemea ? <>A mesma imagem foi usada na {gemea.acao_codigo} ({gemea.cliente}), {STATUS_EV[gemea.status]?.rotulo.toLowerCase()}. </> : null}</>)}
+            {EN
+              ? <>{brl(e.valor_retido)} on hold{Number(e.valor) > 0 ? ` (${pct(Number(e.valor_retido) / Number(e.valor))} of the action amount)` : ''} until the Controller decides.</>
+              : <>{brl(e.valor_retido)} retidos{Number(e.valor) > 0 ? ` (${pct(Number(e.valor_retido) / Number(e.valor))} do valor da ação)` : ''} até a decisão do Controller.</>}</div>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
-        <Cartao rotulo="Arquivo e metadados">
-          <CabecalhoCartao titulo={eFoto(e.item, e.enviado_por) ? 'Foto enviada' : 'Documento enviado'} contexto="claims-evidencia" sub={`Envio de ${dataCurta(e.enviada_em)}`} />
+        <Cartao rotulo={tr('Arquivo e metadados', 'File and metadata')}>
+          <CabecalhoCartao titulo={eFoto(e.item, e.enviado_por) ? tr('Foto enviada', 'Uploaded photo') : tr('Documento enviado', 'Uploaded document')} contexto="claims-evidencia"
+            sub={tr(`Envio de ${dataCurta(e.enviada_em)}`, `Submitted ${dataCurta(e.enviada_em)}`)} />
           <div className="flex flex-col gap-5">
             <FotoEvidencia id={e.id} item={e.item} enviadoPor={e.enviado_por} caminho={e.arquivo_path} hash={e.hash_imagem} rotulo={`${e.item} · ${e.acao_codigo}`} zoom />
             <Metadados e={e} controle={controle} />
           </div>
         </Cartao>
         <div className="flex flex-col gap-6">
-          <Cartao rotulo="Nota de conformidade">
-            <CabecalhoCartao titulo="Nota de conformidade" contexto="claims-evidencia" sub="Quanto a evidência confere com o combinado" />
+          <Cartao rotulo={tr('Nota de conformidade', 'Compliance score')}>
+            <CabecalhoCartao titulo={tr('Nota de conformidade', 'Compliance score')} contexto="claims-evidencia" sub={tr('Quanto a evidência confere com o combinado', 'How well the proof of execution matches what was agreed')} />
             <NotaComponentes e={e} controle={controle} />
           </Cartao>
           <PainelDecisao key={e.id} e={e} />
@@ -235,13 +257,13 @@ export default function EvidenciaDetalhe() {
       {e.gemea_id !== null && <Gemea e={e} g={gemea} controle={controle} />}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Cartao rotulo="Linha do tempo">
-          <CabecalhoCartao titulo="Linha do tempo" contexto="claims-evidencia" />
-          {tempo.length ? <Timeline itens={tempo} /> : <p className="text-[14px] text-tinta-2">Sem eventos.</p>}
+        <Cartao rotulo={tr('Linha do tempo', 'Timeline')}>
+          <CabecalhoCartao titulo={tr('Linha do tempo', 'Timeline')} contexto="claims-evidencia" />
+          {tempo.length ? <Timeline itens={tempo} /> : <p className="text-[14px] text-tinta-2">{tr('Sem eventos.', 'No events.')}</p>}
         </Cartao>
-        <Cartao rotulo="Outros itens da ação">
-          <CabecalhoCartao titulo="Outros itens desta ação" contexto="claims-evidencia" sub={e.objetivo} />
-          {irmas.length === 0 ? <p className="text-[14px] text-tinta-2">A ação tem só este item.</p> : (
+        <Cartao rotulo={tr('Outros itens da ação', 'Other items in the action')}>
+          <CabecalhoCartao titulo={tr('Outros itens desta ação', 'Other items in this action')} contexto="claims-evidencia" sub={e.objetivo} />
+          {irmas.length === 0 ? <p className="text-[14px] text-tinta-2">{tr('A ação tem só este item.', 'This action has only this item.')}</p> : (
             <ul className="flex flex-col divide-y divide-linha text-[14px]">
               {irmas.map((x) => (
                 <li key={x.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -251,7 +273,7 @@ export default function EvidenciaDetalhe() {
               ))}
             </ul>
           )}
-          <div className="mt-4"><Nota>Vendedor da conta: {e.vendedor}.</Nota></div>
+          <div className="mt-4"><Nota>{tr('Vendedor da conta', 'Account sales rep')}: {e.vendedor}.</Nota></div>
         </Cartao>
       </div>
     </>

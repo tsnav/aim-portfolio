@@ -5,6 +5,7 @@
  */
 import type { PostgrestError } from '@supabase/supabase-js'
 import { criarCliente } from '@cliente-dados'
+import { tr } from './idioma'
 
 export const supabase = criarCliente()
 
@@ -19,5 +20,5 @@ export function exigir<T>(resposta: { data: unknown; error: PostgrestError | { m
 
 export function mensagemDeErro(erro: unknown): string {
   if (erro instanceof Error) return erro.message
-  return 'Não foi possível concluir. Tente de novo.'
+  return tr('Não foi possível concluir. Tente de novo.', 'Could not complete. Try again.')
 }

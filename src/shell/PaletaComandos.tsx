@@ -9,6 +9,7 @@ import { criaAcao, criaCampanha, podeAcessar } from '@/lib/perfis'
 import { useAcoesAbertas, useClientes } from '@/dados/consulta'
 import { DESTINOS } from './navegacao'
 import { useRetornoDeFoco } from '@/componentes/PainelLateral'
+import { tr } from '@/lib/idioma'
 
 type PaletaProps = { aberta: boolean; aoMudar: (v: boolean) => void }
 
@@ -44,39 +45,39 @@ export function PaletaComandos({ aberta, aoMudar }: PaletaProps) {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/25" />
         <Dialog.Content {...retornoDeFoco} className="fixed left-1/2 top-[12vh] z-50 w-[min(640px,92vw)] -translate-x-1/2 overflow-hidden rounded-lg bg-superficie shadow-moldura outline-none">
-          <Dialog.Title className="sr-only">Busca global</Dialog.Title>
-          <Dialog.Description className="sr-only">Ir para uma tela, encontrar cliente ou ação, ou fazer algo</Dialog.Description>
-          <Command label="Busca global" shouldFilter>
+          <Dialog.Title className="sr-only">{tr('Busca global', 'Global search')}</Dialog.Title>
+          <Dialog.Description className="sr-only">{tr('Ir para uma tela, encontrar cliente ou ação, ou fazer algo', 'Go to a screen, find a customer or action, or do something')}</Dialog.Description>
+          <Command label={tr('Busca global', 'Global search')} shouldFilter>
             <div className="flex items-center gap-2 border-b border-linha px-4 focus-within:shadow-[inset_0_-2px_0_var(--c-acento)]">
               <Search aria-hidden className="h-4 w-4 text-tinta-3" />
-              <Command.Input value={texto} onValueChange={setTexto} placeholder="Buscar cliente, ação, tela ou digite um código (AC-, CL-)"
+              <Command.Input value={texto} onValueChange={setTexto} placeholder={tr('Buscar cliente, ação, tela ou digite um código (AC-, CL-)', 'Search a customer, action, or screen, or type a code (AC-, CL-)')}
                 className="h-14 w-full bg-transparent text-[15px] outline-none focus-visible:outline-none placeholder:text-tinta-3" />
             </div>
             <Command.List className="max-h-[60vh] overflow-y-auto p-1.5">
-              <Command.Empty className="px-3 py-6 text-center text-[13px] text-tinta-2">Nada encontrado para “{texto}”.</Command.Empty>
+              <Command.Empty className="px-3 py-6 text-center text-[13px] text-tinta-2">{tr(`Nada encontrado para “${texto}”.`, `Nothing found for “${texto}”.`)}</Command.Empty>
               {/^(AC|CL)-\d+$/.test(codigo) && (
-                <Command.Group heading="Abrir pelo código" className={GRUPO}>
+                <Command.Group heading={tr('Abrir pelo código', 'Open by code')} className={GRUPO}>
                   <Command.Item value={`codigo ${codigo}`} onSelect={() => ir(codigo.startsWith('AC') ? `/verbas/acoes/${codigo}` : `/clientes/${codigo}`)} className={ITEM}>
-                    <ArrowRight aria-hidden className="h-4 w-4 text-tinta-3" />Abrir {codigo}
+                    <ArrowRight aria-hidden className="h-4 w-4 text-tinta-3" />{tr(`Abrir ${codigo}`, `Open ${codigo}`)}
                   </Command.Item>
                 </Command.Group>
               )}
-              <Command.Group heading="Ir para" className={GRUPO}>
+              <Command.Group heading={tr('Ir para', 'Go to')} className={GRUPO}>
                 {destinos.map((d) => (
-                  <Command.Item key={d.para} value={`ir ${d.rotulo}`} onSelect={() => ir(d.para)} className={ITEM}>
+                  <Command.Item key={d.para} value={tr(`ir ${d.rotulo}`, `go ${d.rotulo}`)} onSelect={() => ir(d.para)} className={ITEM}>
                     <ArrowRight aria-hidden className="h-4 w-4 text-tinta-3" />{d.rotulo}
                   </Command.Item>
                 ))}
               </Command.Group>
-              <Command.Group heading="Encontrar" className={GRUPO}>
+              <Command.Group heading={tr('Encontrar', 'Find')} className={GRUPO}>
                 {(clientes.data ?? []).map((c) => (
-                  <Command.Item key={c.codigo} value={`cliente ${c.nome_fantasia} ${c.codigo} ${c.grupo_economico}`} onSelect={() => ir(`/clientes/${c.codigo}`)} className={ITEM}>
+                  <Command.Item key={c.codigo} value={tr(`cliente ${c.nome_fantasia} ${c.codigo} ${c.grupo_economico}`, `customer ${c.nome_fantasia} ${c.codigo} ${c.grupo_economico}`)} onSelect={() => ir(`/clientes/${c.codigo}`)} className={ITEM}>
                     <Users aria-hidden className="h-4 w-4 text-tinta-3" />
                     <span className="flex-1">{c.nome_fantasia}</span><span className="num text-[12px] text-tinta-3">{c.codigo}</span>
                   </Command.Item>
                 ))}
                 {(acoes.data ?? []).map((a) => (
-                  <Command.Item key={a.codigo} value={`acao ${a.codigo} ${a.tipo_nome} ${a.cliente}`} onSelect={() => ir(`/verbas/acoes/${a.codigo}`)} className={ITEM}>
+                  <Command.Item key={a.codigo} value={tr(`acao ${a.codigo} ${a.tipo_nome} ${a.cliente}`, `action ${a.codigo} ${a.tipo_nome} ${a.cliente}`)} onSelect={() => ir(`/verbas/acoes/${a.codigo}`)} className={ITEM}>
                     <FileText aria-hidden className="h-4 w-4 text-tinta-3" />
                     <span className="flex-1">{a.tipo_nome} · {a.cliente}</span><span className="num text-[12px] text-tinta-3">{a.codigo}</span>
                   </Command.Item>
@@ -84,15 +85,15 @@ export function PaletaComandos({ aberta, aoMudar }: PaletaProps) {
               </Command.Group>
               {/* versão de portfólio: os formulários de criação ficam fora (as rotas são fechadas em lib/perfis.ts) */}
               {((criaAcao(perfil.papel) && podeAcessar(perfil.papel, '/verbas/acoes/nova')) || (criaCampanha(perfil.papel) && podeAcessar(perfil.papel, '/verbas/campanhas/nova'))) && (
-                <Command.Group heading="Fazer" className={GRUPO}>
+                <Command.Group heading={tr('Fazer', 'Do')} className={GRUPO}>
                   {criaAcao(perfil.papel) && (
-                    <Command.Item value="fazer criar ação" onSelect={() => ir('/verbas/acoes/nova')} className={ITEM}>
-                      <Plus aria-hidden className="h-4 w-4 text-tinta-3" />Criar ação
+                    <Command.Item value={tr('fazer criar ação', 'do create action')} onSelect={() => ir('/verbas/acoes/nova')} className={ITEM}>
+                      <Plus aria-hidden className="h-4 w-4 text-tinta-3" />{tr('Criar ação', 'Create action')}
                     </Command.Item>
                   )}
                   {criaCampanha(perfil.papel) && (
-                    <Command.Item value="fazer criar campanha" onSelect={() => ir('/verbas/campanhas/nova')} className={ITEM}>
-                      <Plus aria-hidden className="h-4 w-4 text-tinta-3" />Criar campanha
+                    <Command.Item value={tr('fazer criar campanha', 'do create campaign')} onSelect={() => ir('/verbas/campanhas/nova')} className={ITEM}>
+                      <Plus aria-hidden className="h-4 w-4 text-tinta-3" />{tr('Criar campanha', 'Create campaign')}
                     </Command.Item>
                   )}
                 </Command.Group>

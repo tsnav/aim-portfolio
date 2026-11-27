@@ -5,6 +5,7 @@
  */
 import { portal, exigir } from '@/lib/supabase'
 import { mesCurto } from '@/lib/formato'
+import { tr } from '@/lib/idioma'
 import type { Tom } from '@/componentes/base'
 import { useConsulta } from './consulta'
 
@@ -116,33 +117,39 @@ export function subidaParceiro(d: DadosParceiro): { necessario: number; comprado
 
 /** Nomes dos tipos em linguagem de parceiro (sem jargão interno de trade). */
 export const NOME_PARCEIRO: Record<string, string> = {
-  REBATE: 'Bônus de volume', PREBATE: 'Bônus antecipado', LISTING: 'Entrada de produto na gôndola', NSO: 'Apoio a loja nova',
-  VOLUME_GROWTH: 'Bônus de crescimento', COOP: 'Apoio de divulgação', DATA_SUBSCRIPTION: 'Envio de dados de venda',
-  MARKDOWN: 'Apoio a remarcação de preço', PROMO_ALLOWANCE: 'Apoio a promoção', DISPLAY: 'Exposição na loja',
-  PRICE_PROTECTION: 'Proteção de preço', OTIF: 'Entrega atrasada ou incompleta',
+  REBATE: tr('Bônus de volume', 'Volume bonus'), PREBATE: tr('Bônus antecipado', 'Advance bonus'),
+  LISTING: tr('Entrada de produto na gôndola', 'New product on the shelf'), NSO: tr('Apoio a loja nova', 'New store support'),
+  VOLUME_GROWTH: tr('Bônus de crescimento', 'Growth bonus'), COOP: tr('Apoio de divulgação', 'Advertising support'),
+  DATA_SUBSCRIPTION: tr('Envio de dados de venda', 'Sales data sharing'), MARKDOWN: tr('Apoio a remarcação de preço', 'Markdown support'),
+  PROMO_ALLOWANCE: tr('Apoio a promoção', 'Promotion support'), DISPLAY: tr('Exposição na loja', 'In-store display'),
+  PRICE_PROTECTION: tr('Proteção de preço', 'Price protection'), OTIF: tr('Entrega atrasada ou incompleta', 'Late or incomplete delivery'),
 }
 
 /** Número curto a partir do código interno: AC-0123 → "nº 0123". */
 export function numeroCurto(codigo: string): string {
-  return `nº ${codigo.split('-')[1] ?? codigo}`
+  const numero = codigo.split('-')[1] ?? codigo
+  return tr(`nº ${numero}`, `#${numero}`)
 }
 
 /** Ação de verba no portal: "ação nº 0123". */
 export function numeroAcao(codigo: string): string {
-  return `ação ${numeroCurto(codigo)}`
+  return tr(`ação ${numeroCurto(codigo)}`, `action ${numeroCurto(codigo)}`)
 }
 
 /** Solicitação (claim) no portal: "solicitação nº 0994". */
 export function numeroSolicitacao(codigo: string): string {
-  return `solicitação ${numeroCurto(codigo)}`
+  return tr(`solicitação ${numeroCurto(codigo)}`, `request ${numeroCurto(codigo)}`)
 }
 
 /** Situação da ação em linguagem de parceiro: a saída é o crédito (nota de crédito), nunca "pago". */
 export const SITUACAO_SIMPLES: Record<string, string> = {
-  em_aprovacao: 'Em aprovação', aprovada: 'Aprovada, em execução', aguardando_evidencia: 'Aguardando sua evidência',
-  evidencia_em_analise: 'Em análise', em_auditoria: 'Em análise', liberada: 'Aprovada, crédito em preparação',
-  extraida: 'Aprovada, crédito em preparação', nc_emitida: 'Crédito emitido', roi_em_apuracao: 'Crédito emitido',
-  roi_fechado: 'Crédito emitido', reprovada: 'Não aprovada', cancelada: 'Cancelada',
+  em_aprovacao: tr('Em aprovação', 'In approval'), aprovada: tr('Aprovada, em execução', 'Approved, in progress'),
+  aguardando_evidencia: tr('Aguardando sua evidência', 'Waiting for your evidence'),
+  evidencia_em_analise: tr('Em análise', 'Under review'), em_auditoria: tr('Em análise', 'Under review'),
+  liberada: tr('Aprovada, crédito em preparação', 'Approved, credit being prepared'),
+  extraida: tr('Aprovada, crédito em preparação', 'Approved, credit being prepared'), nc_emitida: tr('Crédito emitido', 'Credit issued'),
+  roi_em_apuracao: tr('Crédito emitido', 'Credit issued'), roi_fechado: tr('Crédito emitido', 'Credit issued'),
+  reprovada: tr('Não aprovada', 'Not approved'), cancelada: tr('Cancelada', 'Canceled'),
 }
 
 /** Ação que ainda vai virar crédito. */
@@ -150,8 +157,8 @@ export const ACAO_EM_ANDAMENTO = ['em_aprovacao', 'aprovada', 'aguardando_eviden
 
 /** Nomes dos indicadores em linguagem de parceiro (o banco guarda o nome interno). */
 export const NOME_INDICADOR: Record<string, string> = {
-  MIX: 'Mix de linhas Premium', CRESCIMENTO: 'Crescimento sobre o ano passado', PONTUALIDADE: 'Pagamentos em dia',
-  SELLOUT_TINTO: 'Envio de vendas e uso da máquina',
+  MIX: tr('Mix de linhas Premium', 'Premium line mix'), CRESCIMENTO: tr('Crescimento sobre o ano passado', 'Growth over last year'),
+  PONTUALIDADE: tr('Pagamentos em dia', 'On-time payments'), SELLOUT_TINTO: tr('Envio de vendas e uso da máquina', 'Sales data and machine use'),
 }
 
 /**
@@ -162,25 +169,25 @@ export function referenciaPontualidade(trimestre: string): string {
   const ano = trimestre.slice(0, 4)
   const q = Number(trimestre.slice(-1))
   const mes = (m: number) => mesCurto(`${ano}-${String(m).padStart(2, '0')}-01`)
-  return `títulos com vencimento de ${mes(q * 3 - 2)} a ${mes(q * 3)}/${ano}`
+  return tr(`títulos com vencimento de ${mes(q * 3 - 2)} a ${mes(q * 3)}/${ano}`, `invoices due from ${mes(q * 3 - 2)} to ${mes(q * 3)} ${ano}`)
 }
 
 /** Situação da solicitação (entrega e proteção de preço) em linguagem de parceiro. */
 const STATUS_SOLICITACAO: Record<string, { rotulo: string; tom: Tom }> = {
-  aberto: { rotulo: 'Recebida, em conferência', tom: 'info' },
-  em_analise: { rotulo: 'Em análise', tom: 'info' },
-  aguardando_cliente: { rotulo: 'Precisamos de um documento seu', tom: 'atencao' },
-  contestado: { rotulo: 'Sua contestação está em análise', tom: 'info' },
-  em_aprovacao: { rotulo: 'Em aprovação', tom: 'info' },
-  aprovado: { rotulo: 'Aprovada, crédito em preparação', tom: 'ok' },
-  liberado: { rotulo: 'Aprovada, crédito em preparação', tom: 'ok' },
-  extraido: { rotulo: 'Aprovada, crédito em preparação', tom: 'ok' },
-  nc_emitida: { rotulo: 'Crédito emitido', tom: 'ok' },
-  recusado: { rotulo: 'Não aprovada', tom: 'critico' },
+  aberto: { rotulo: tr('Recebida, em conferência', 'Received, being checked'), tom: 'info' },
+  em_analise: { rotulo: tr('Em análise', 'Under review'), tom: 'info' },
+  aguardando_cliente: { rotulo: tr('Precisamos de um documento seu', 'We need a document from you'), tom: 'atencao' },
+  contestado: { rotulo: tr('Sua contestação está em análise', 'Your appeal is under review'), tom: 'info' },
+  em_aprovacao: { rotulo: tr('Em aprovação', 'In approval'), tom: 'info' },
+  aprovado: { rotulo: tr('Aprovada, crédito em preparação', 'Approved, credit being prepared'), tom: 'ok' },
+  liberado: { rotulo: tr('Aprovada, crédito em preparação', 'Approved, credit being prepared'), tom: 'ok' },
+  extraido: { rotulo: tr('Aprovada, crédito em preparação', 'Approved, credit being prepared'), tom: 'ok' },
+  nc_emitida: { rotulo: tr('Crédito emitido', 'Credit issued'), tom: 'ok' },
+  recusado: { rotulo: tr('Não aprovada', 'Not approved'), tom: 'critico' },
 }
 
 export function statusSolicitacaoParceiro(s: string): { rotulo: string; tom: Tom } {
-  return STATUS_SOLICITACAO[s] ?? { rotulo: 'Em andamento', tom: 'info' }
+  return STATUS_SOLICITACAO[s] ?? { rotulo: tr('Em andamento', 'In progress'), tom: 'info' }
 }
 
 /** Solicitação ainda sem decisão. */
@@ -190,8 +197,16 @@ export const SOLICITACAO_ACEITA = ['aprovado', 'liberado', 'extraido', 'nc_emiti
 
 /** Motivos que o parceiro pode abrir pelo portal: só entrega (OTIF) e proteção de preço. */
 export const MOTIVOS_PARCEIRO = [
-  { tipo: 'OTIF', rotulo: 'Entrega atrasada ou incompleta', texto: 'O pedido chegou fora do prazo ou faltando itens.', prazo: 'da entrega' },
-  { tipo: 'PRICE_PROTECTION', rotulo: 'Mudança de preço com estoque na loja', texto: 'O preço baixou e você tinha produto comprado pelo preço antigo.', prazo: 'da mudança de preço' },
+  {
+    tipo: 'OTIF', rotulo: tr('Entrega atrasada ou incompleta', 'Late or incomplete delivery'),
+    texto: tr('O pedido chegou fora do prazo ou faltando itens.', 'The order arrived late or with missing items.'),
+    prazo: tr('da entrega', 'from delivery'),
+  },
+  {
+    tipo: 'PRICE_PROTECTION', rotulo: tr('Mudança de preço com estoque na loja', 'Price change with stock in the store'),
+    texto: tr('O preço baixou e você tinha produto comprado pelo preço antigo.', 'The price dropped and you had product bought at the old price.'),
+    prazo: tr('da mudança de preço', 'from the price change'),
+  },
 ] as const
 
 /** Prazo para pedir, igual ao parâmetro claim_prazo_prova_dias do banco (fn_f5_abrir_solicitacao recusa depois disso). */
@@ -202,7 +217,7 @@ export const DIAS_PROVA = 30
  * e não aparece no portal (decisão 6 de 09/11): o item de Display vira "Foto da exposição com data".
  */
 export function itemParceiro(item: string): string {
-  return /geoloc/i.test(item) ? 'Foto da exposição com data' : item
+  return /geoloc/i.test(item) ? tr('Foto da exposição com data', 'Dated photo of the display') : item
 }
 
 /** Benefício (Co-Op ou Display) que nasceu do trimestre do contrato: mesma validade. */

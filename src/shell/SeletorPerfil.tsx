@@ -6,6 +6,7 @@ import { PERSONAS, podeAcessar, type Persona } from '@/lib/perfis'
 import { useSessao } from '@/lib/sessao'
 import { mensagemDeErro } from '@/lib/supabase'
 import { useAviso } from './aviso'
+import { tr } from '@/lib/idioma'
 
 function iniciais(nome: string): string {
   return nome.split(' ').map((p) => p[0]).slice(0, 2).join('')
@@ -26,7 +27,7 @@ export function useTrocarPerfil() {
       const p = await trocarPerfil(persona)
       if (p.papel === 'cliente') {
         navegar('/parceiro')
-        avisar(`Agora você vê como ${p.clienteNome}, no Portal do Parceiro.`)
+        avisar(tr(`Agora você vê como ${p.clienteNome}, no Portal do Parceiro.`, `You are now viewing as ${p.clienteNome}, in the Partner Portal.`))
         return
       }
       const escopo = p.regiaoNome ? `, ${p.regiaoNome}` : ''
@@ -34,7 +35,8 @@ export function useTrocarPerfil() {
       if (caminho.startsWith('/parceiro') || !podeAcessar(p.papel, caminho)) {
         navegar('/inicio')
         if (!caminho.startsWith('/parceiro') && caminho !== '/inicio') {
-          avisar(`Esta tela não faz parte do perfil ${persona.rotulo}. Agora você vê como ${p.nome}, ${p.cargo}${escopo}.`)
+          avisar(tr(`Esta tela não faz parte do perfil ${persona.rotulo}. Agora você vê como ${p.nome}, ${p.cargo}${escopo}.`,
+            `This screen is not part of the ${persona.rotulo} profile. You are now viewing as ${p.nome}, ${p.cargo}${escopo}.`))
           return
         }
       } else {
@@ -44,7 +46,7 @@ export function useTrocarPerfil() {
         const q = params.toString()
         navegar(`${caminho}${q ? `?${q}` : ''}`, { replace: true })
       }
-      avisar(`Agora você vê como ${p.nome}, ${p.cargo}${escopo}.`)
+      avisar(tr(`Agora você vê como ${p.nome}, ${p.cargo}${escopo}.`, `You are now viewing as ${p.nome}, ${p.cargo}${escopo}.`))
     } catch (e) {
       avisar(mensagemDeErro(e), { tom: 'erro' })
     }
@@ -59,7 +61,7 @@ export function SeletorPerfil() {
   const clientes = PERSONAS.filter((p) => p.papel === 'cliente')
   return (
     <Menu.Root>
-      <Menu.Trigger aria-label={`Trocar perfil. Perfil atual: ${perfil.persona.rotulo}, ${perfil.nome}`}
+      <Menu.Trigger aria-label={tr(`Trocar perfil. Perfil atual: ${perfil.persona.rotulo}, ${perfil.nome}`, `Switch profile. Current profile: ${perfil.persona.rotulo}, ${perfil.nome}`)}
         className="flex items-center gap-3 rounded-md py-1 pl-1 pr-2 text-left hover:bg-superficie-2">
         <span className="grid h-[34px] w-[34px] place-items-center rounded-full bg-tinta text-[13px] font-semibold text-papel">
           {trocando ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : iniciais(perfil.nome)}
@@ -73,7 +75,7 @@ export function SeletorPerfil() {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content align="end" sideOffset={8} collisionPadding={8} className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-[340px] overflow-y-auto overscroll-contain rounded-md bg-superficie p-1 shadow-hover ring-1 ring-linha">
-          <Menu.Label className="px-2.5 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta-3">Ver como</Menu.Label>
+          <Menu.Label className="px-2.5 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-tinta-3">{tr('Ver como', 'View as')}</Menu.Label>
           {internas.map((p) => {
             const atual = p.email === perfil.persona.email
             return (
@@ -84,14 +86,14 @@ export function SeletorPerfil() {
                   <span className="font-semibold">{p.nome}</span>
                   <span className="block text-[11px] text-tinta-3">{p.rotulo} · {p.cargo}</span>
                 </span>
-                {atual && <><Check aria-hidden className="h-4 w-4 text-acento" /><span className="sr-only">perfil atual</span></>}
+                {atual && <><Check aria-hidden className="h-4 w-4 text-acento" /><span className="sr-only">{tr('perfil atual', 'current profile')}</span></>}
               </Menu.Item>
             )
           })}
           {clientes.length > 0 && (
             <>
               <Menu.Separator className="my-1 h-px bg-linha" />
-              <Menu.Label className="px-2.5 pb-0.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-tinta-3">Parceiros (portal externo)</Menu.Label>
+              <Menu.Label className="px-2.5 pb-0.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-tinta-3">{tr('Parceiros (portal externo)', 'Partners (external portal)')}</Menu.Label>
               {clientes.map((p) => {
                 const atual = p.email === perfil.persona.email
                 return (
@@ -100,10 +102,10 @@ export function SeletorPerfil() {
                     <span className="grid h-6 w-6 flex-none place-items-center rounded-full bg-acento-suave text-[10px] font-semibold text-acento-forte">{iniciais(p.cargo)}</span>
                     <span className="min-w-0 flex-1">
                       {/* nas personas de cliente, o cargo guarda o nome do cliente */}
-                      <span className="font-semibold">Parceiro: {p.cargo}</span>
-                      <span className="block text-[11px] text-tinta-3">Abre o Portal do Parceiro ({p.nome})</span>
+                      <span className="font-semibold">{tr('Parceiro', 'Partner')}: {p.cargo}</span>
+                      <span className="block text-[11px] text-tinta-3">{tr(`Abre o Portal do Parceiro (${p.nome})`, `Opens the Partner Portal (${p.nome})`)}</span>
                     </span>
-                    {atual && <><Check aria-hidden className="h-4 w-4 text-acento" /><span className="sr-only">perfil atual</span></>}
+                    {atual && <><Check aria-hidden className="h-4 w-4 text-acento" /><span className="sr-only">{tr('perfil atual', 'current profile')}</span></>}
                   </Menu.Item>
                 )
               })}

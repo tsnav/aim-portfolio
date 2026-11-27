@@ -6,6 +6,7 @@
 import { supabase, exigir } from '@/lib/supabase'
 import { PERIODO_FIM, PERIODO_INICIO } from '@/lib/datas'
 import { rpc, todasAsLinhas, useConsulta } from './consulta'
+import { tr } from '@/lib/idioma'
 
 export type Grupo = 'acordos' | 'promocao' | 'compensacoes'
 
@@ -55,7 +56,8 @@ export interface OrcamentoGtn { mes: string; grupo: Grupo; valor: number }
 export interface MovimentoVerba { id: number; data: string; tipo: string; valor: number; descricao: string }
 
 export const NOME_GRUPO: Record<Grupo, string> = {
-  acordos: 'Acordos Comerciais', promocao: 'Promoção e Ativação', compensacoes: 'Compensações Operacionais',
+  acordos: tr('Acordos Comerciais', 'Commercial Agreements'), promocao: tr('Promoção e Ativação', 'Promotion & Activation'),
+  compensacoes: tr('Compensações Operacionais', 'Compensation Claims'),
 }
 export const GRUPOS: Grupo[] = ['acordos', 'promocao', 'compensacoes']
 

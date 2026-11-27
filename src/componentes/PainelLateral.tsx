@@ -2,6 +2,7 @@
 import { useCallback, useRef, type ReactNode } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { tr } from '@/lib/idioma'
 
 /**
  * Retorno de foco para Dialog do Radix aberto sem Dialog.Trigger (WCAG 2.4.3): guarda o elemento que tinha o foco
@@ -48,10 +49,10 @@ export function PainelLateral({ aberto, aoFechar, titulo, sub, children, rodape 
             <div className="min-w-0">
               <Dialog.Title className="text-[20px] font-semibold leading-snug tracking-[-0.02em]">{titulo}</Dialog.Title>
               {sub ? <Dialog.Description className="mt-1 text-[13px] text-tinta-2">{sub}</Dialog.Description>
-                : <Dialog.Description className="sr-only">Detalhe do item selecionado</Dialog.Description>}
+                : <Dialog.Description className="sr-only">{tr('Detalhe do item selecionado', 'Details of the selected item')}</Dialog.Description>}
             </div>
             <Dialog.Close className="inline-flex h-9 flex-none items-center gap-1 whitespace-nowrap rounded-sm px-2 text-[13px] font-semibold text-tinta-2 hover:bg-superficie-2">
-              Fechar (Esc)<X aria-hidden className="h-4 w-4" />
+              {tr('Fechar (Esc)', 'Close (Esc)')}<X aria-hidden className="h-4 w-4" />
             </Dialog.Close>
           </div>
           <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-8">{children}</div>

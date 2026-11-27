@@ -14,6 +14,7 @@ import { nomeSegmento } from '@/componentes/base'
 import { rpc, type AcaoLinha, type CampanhaClienteLinha, type CarteiraLinha } from '@/dados/consulta'
 import type { IndicadorCliente, PoliticaCliente } from '@/dados/politica'
 import { itemParceiro } from '@/dados/portal'
+import { tr } from '@/lib/idioma'
 
 
 export type Regra = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10'
@@ -33,9 +34,11 @@ export interface ItemAcao {
 }
 
 export const NOME_REGRA: Record<Regra, string> = {
-  R1: 'Dinheiro travado por evidência', R2: 'Em risco de cair', R3: 'Verba vencendo', R4: 'Perto de subir com verba livre',
-  R5: 'Perto de subir sem verba', R6: 'Campanha abaixo da projeção', R7: 'Máquina abaixo da faixa', R8: 'Indicador extra mais perto',
-  R9: 'Trava de adimplência', R10: 'Programa de fidelidade',
+  R1: tr('Dinheiro travado por evidência', 'Money held pending evidence'), R2: tr('Em risco de cair', 'At risk of moving down'),
+  R3: tr('Verba vencendo', 'Allowance expiring'), R4: tr('Perto de subir com verba livre', 'Close to moving up, allowance available'),
+  R5: tr('Perto de subir sem verba', 'Close to moving up, no allowance'), R6: tr('Campanha abaixo da projeção', 'Campaign below projection'),
+  R7: tr('Máquina abaixo da faixa', 'Machine below range'), R8: tr('Indicador extra mais perto', 'Closest extra indicator'),
+  R9: tr('Trava de adimplência', 'Payment-standing lock'), R10: tr('Programa de fidelidade', 'Loyalty program'),
 }
 
 /** Regras em uso: a R10 (Clube Demão) só conta com o programa visível. */
@@ -50,9 +53,9 @@ const TRIMESTRE_ATUAL = '2026T4'
 /** Meta numérica e pontos de desconto de cada indicador (régua da política, F5). */
 const INDICADORES: { campo: 'mix' | 'crescimento' | 'pontualidade' | 'sellout'; nome: string; meta: number; pp: number; formato: (v: number) => string }[] = [
   { campo: 'mix', nome: 'Mix', meta: 0.35, pp: 0.01, formato: (v) => pct(v, 1) },
-  { campo: 'crescimento', nome: 'Crescimento', meta: 0.08, pp: 0.01, formato: (v) => pct(v, 1, true) },
-  { campo: 'pontualidade', nome: 'Pontualidade (base do financeiro)', meta: 1, pp: 0.005, formato: (v) => pct(v, 1) },
-  { campo: 'sellout', nome: 'Sell-out e tintométrico', meta: 1, pp: 0.005, formato: (v) => pct(v, 0) },
+  { campo: 'crescimento', nome: tr('Crescimento', 'Growth'), meta: 0.08, pp: 0.01, formato: (v) => pct(v, 1, true) },
+  { campo: 'pontualidade', nome: tr('Pontualidade (base do financeiro)', 'Punctuality (finance file)'), meta: 1, pp: 0.005, formato: (v) => pct(v, 1) },
+  { campo: 'sellout', nome: tr('Sell-out e tintométrico', 'Sell-out & tinting'), meta: 1, pp: 0.005, formato: (v) => pct(v, 0) },
 ]
 
 interface Segmento { codigo: string; ordem: number; desconto_base: number; prazo_dias: number }
@@ -99,8 +102,10 @@ export async function itensProximaAcao(clienteId: number | null): Promise<ItemAc
       const itensPend = evid.filter((e) => e.acao_id === a.id).map((e) => itemParceiro(e.item))
       if (itensPend.length === 0) return
       itens.push({ ...base, regra: 'R1', nome: NOME_REGRA.R1, valor: Number(a.valor), link: `/verbas/acoes/${a.codigo}`,
-        texto: `Cobre ${itensPend.join(' e ').toLowerCase()} da ${a.codigo} (${a.tipo_nome}): a nota de crédito de ${brl(a.valor)} só sai com a evidência (fim em ${data(a.fim)}).`,
-        porque: `ação ${a.codigo} aguardando evidência do cliente; valor em jogo = valor da ação, ${brl(a.valor)}.` })
+        texto: tr(`Cobre ${itensPend.join(' e ').toLowerCase()} da ${a.codigo} (${a.tipo_nome}): a nota de crédito de ${brl(a.valor)} só sai com a evidência (fim em ${data(a.fim)}).`,
+          `Follow up on ${itensPend.join(' and ').toLowerCase()} for ${a.codigo} (${a.tipo_nome}): the ${brl(a.valor)} credit note is only issued with proof of execution (ends ${data(a.fim)}).`),
+        porque: tr(`ação ${a.codigo} aguardando evidência do cliente; valor em jogo = valor da ação, ${brl(a.valor)}.`,
+          `action ${a.codigo} waiting for proof of execution from the customer; value at stake = action value, ${brl(a.valor)}.`) })
     })
 
     // R2: em risco de cair (desconto perdido no trimestre)
@@ -109,16 +114,20 @@ export async function itensProximaAcao(clienteId: number | null): Promise<ItemAc
       const perda = abaixo && atual ? (Number(atual.desconto_base) - Number(abaixo.desconto_base)) * rec : 0
       const dist = (Number(p.piso_atual) - Number(p.mm3)) / Number(p.piso_atual)
       itens.push({ ...base, regra: 'R2', nome: NOME_REGRA.R2, valor: perda, link: `/politica/clientes?painel=${p.codigo}`,
-        texto: `Média dos últimos 3 meses ${pct(dist, 1)} abaixo do piso de ${nomeSegmento(p.segmento)}: precisa de ${litros(p.faltam_risco)} em ${mes} para sair do risco.`,
-        porque: `status "em risco"; valor em jogo = desconto de base perdido (${pct(perda / (rec || 1), 1)}) × receita do trimestre ${brl(rec)} = ${brl(perda)}.` })
+        texto: tr(`Média dos últimos 3 meses ${pct(dist, 1)} abaixo do piso de ${nomeSegmento(p.segmento)}: precisa de ${litros(p.faltam_risco)} em ${mes} para sair do risco.`,
+          `3-month average ${pct(dist, 1)} below the ${nomeSegmento(p.segmento)} tier floor: needs ${litros(p.faltam_risco)} in ${mes} to get out of risk.`),
+        porque: tr(`status "em risco"; valor em jogo = desconto de base perdido (${pct(perda / (rec || 1), 1)}) × receita do trimestre ${brl(rec)} = ${brl(perda)}.`,
+          `status "at risk"; value at stake = base discount lost (${pct(perda / (rec || 1), 1)}) × quarter revenue ${brl(rec)} = ${brl(perda)}.`) })
     }
 
     const verbas = carteira.filter((v) => v.cliente_id === p.id).sort((a, b) => a.validade.localeCompare(b.validade))
     // R3: verba com saldo vencendo
     verbas.filter((v) => Number(v.dias_para_vencer) <= DIAS_VERBA).forEach((v) => {
       itens.push({ ...base, regra: 'R3', nome: NOME_REGRA.R3, valor: Number(v.disponivel), link: `/verbas/acoes/nova?verba=${v.codigo}`,
-        texto: `${brl(v.disponivel)} de ${v.tipo_nome} vencem em ${data(v.validade)}: crie a ação antes.`,
-        porque: `verba ${v.codigo} com saldo e ${v.dias_para_vencer} dias para vencer (limite ${DIAS_VERBA}); valor em jogo = saldo.` })
+        texto: tr(`${brl(v.disponivel)} de ${v.tipo_nome} vencem em ${data(v.validade)}: crie a ação antes.`,
+          `${brl(v.disponivel)} of ${v.tipo_nome} expires on ${data(v.validade)}: create the action before then.`),
+        porque: tr(`verba ${v.codigo} com saldo e ${v.dias_para_vencer} dias para vencer (limite ${DIAS_VERBA}); valor em jogo = saldo.`,
+          `allowance ${v.codigo} has a balance and ${v.dias_para_vencer} days to expire (limit ${DIAS_VERBA}); value at stake = balance.`) })
     })
 
     // R4 e R5: perto de subir, com ou sem verba livre
@@ -127,12 +136,16 @@ export async function itensProximaAcao(clienteId: number | null): Promise<ItemAc
       const v = verbas[0]
       if (v) {
         itens.push({ ...base, regra: 'R4', nome: NOME_REGRA.R4, valor: ganhoSubida, link: `/verbas/acoes/nova?cliente=${p.codigo}`,
-          texto: `Use ${brl(v.disponivel)} de ${v.tipo_nome} numa ação que puxe volume: faltam ${litros(p.faltam_subir)} de compra em ${mes} para ${nomeProx}.`,
-          porque: `perto de subir com verba livre; valor em jogo = ganho de desconto de base (${pct(Number(prox.desconto_base) - Number(atual?.desconto_base ?? 0), 1)}) × receita do trimestre ${brl(rec)} = ${brl(ganhoSubida)}.` })
+          texto: tr(`Use ${brl(v.disponivel)} de ${v.tipo_nome} numa ação que puxe volume: faltam ${litros(p.faltam_subir)} de compra em ${mes} para ${nomeProx}.`,
+            `Use ${brl(v.disponivel)} of ${v.tipo_nome} in an action that drives volume: ${litros(p.faltam_subir)} of purchases to go in ${mes} to reach ${nomeProx}.`),
+          porque: tr(`perto de subir com verba livre; valor em jogo = ganho de desconto de base (${pct(Number(prox.desconto_base) - Number(atual?.desconto_base ?? 0), 1)}) × receita do trimestre ${brl(rec)} = ${brl(ganhoSubida)}.`,
+            `close to moving up with an allowance available; value at stake = base discount gain (${pct(Number(prox.desconto_base) - Number(atual?.desconto_base ?? 0), 1)}) × quarter revenue ${brl(rec)} = ${brl(ganhoSubida)}.`) })
       } else {
         itens.push({ ...base, regra: 'R5', nome: NOME_REGRA.R5, valor: ganhoSubida, link: `/clientes/${p.codigo}/politica`,
-          texto: `Combine uma antecipação de compra: faltam ${litros(p.faltam_subir)} de compra em ${mes} para ${nomeProx} (prazo ${atual?.prazo_dias ?? ''} → ${prox.prazo_dias} dias).`,
-          porque: `perto de subir sem verba livre; valor em jogo = ganho de desconto de base × receita do trimestre = ${brl(ganhoSubida)}.` })
+          texto: tr(`Combine uma antecipação de compra: faltam ${litros(p.faltam_subir)} de compra em ${mes} para ${nomeProx} (prazo ${atual?.prazo_dias ?? ''} → ${prox.prazo_dias} dias).`,
+            `Agree on a pull-forward purchase: ${litros(p.faltam_subir)} of purchases to go in ${mes} to reach ${nomeProx} (terms ${atual?.prazo_dias ?? ''} → ${prox.prazo_dias} days).`),
+          porque: tr(`perto de subir sem verba livre; valor em jogo = ganho de desconto de base × receita do trimestre = ${brl(ganhoSubida)}.`,
+            `close to moving up with no allowance available; value at stake = base discount gain × quarter revenue = ${brl(ganhoSubida)}.`) })
       }
     }
 
@@ -144,8 +157,10 @@ export async function itensProximaAcao(clienteId: number | null): Promise<ItemAc
       const precoMedio = Number(p.mm3) > 0 ? rec / (3 * Number(p.mm3)) : 0
       const bonus = Number(camp.taxa_efetiva) * Number(camp.meta_litros) * precoMedio
       itens.push({ ...base, regra: 'R6', nome: NOME_REGRA.R6, valor: bonus, link: `/verbas/campanhas/${CAMPANHA_ATIVA}`,
-        texto: `Faltam ${litros(faltam)} premium para a meta da ${camp.campanha} (projeção ${litros(camp.projecao_litros)}); bônus estimado ${brl(bonus)}.`,
-        porque: `projeção ${litros(camp.projecao_litros)} abaixo da meta ${litros(camp.meta_litros)}; bônus estimado = taxa ${pct(camp.taxa_efetiva, 1)} × meta × preço médio por litro.` })
+        texto: tr(`Faltam ${litros(faltam)} premium para a meta da ${camp.campanha} (projeção ${litros(camp.projecao_litros)}); bônus estimado ${brl(bonus)}.`,
+          `${litros(faltam)} of premium to go to hit the ${camp.campanha} target (projection ${litros(camp.projecao_litros)}); estimated bonus ${brl(bonus)}.`),
+        porque: tr(`projeção ${litros(camp.projecao_litros)} abaixo da meta ${litros(camp.meta_litros)}; bônus estimado = taxa ${pct(camp.taxa_efetiva, 1)} × meta × preço médio por litro.`,
+          `projection ${litros(camp.projecao_litros)} below the ${litros(camp.meta_litros)} target; estimated bonus = rate ${pct(camp.taxa_efetiva, 1)} × target × average price per liter.`) })
     }
 
     // R7: máquina parada ou abaixo de 80% depois do dia 15
@@ -154,12 +169,14 @@ export async function itensProximaAcao(clienteId: number | null): Promise<ItemAc
       const abaixo = diaHoje > DIA_CORTE_MAQUINA && m.atingimento_projetado !== null && Number(m.atingimento_projetado) < FAIXA_MAQUINA
       if (!m.parada && !abaixo) return
       const parada = m.dias_sem_tingir === null || m.dias_sem_tingir === undefined
-        ? 'parada, sem leitura de tingimento'
-        : `parada há ${plural(Number(m.dias_sem_tingir), 'dia útil', 'dias úteis')}`
-      const status = m.parada ? parada : `em ${pct(m.atingimento_projetado)} da meta no ritmo`
+        ? tr('parada, sem leitura de tingimento', 'idle, no tinting reading')
+        : tr(`parada há ${plural(Number(m.dias_sem_tingir), 'dia útil', 'dias úteis')}`, `idle for ${plural(Number(m.dias_sem_tingir), 'business day', 'business days')}`)
+      const status = m.parada ? parada : tr(`em ${pct(m.atingimento_projetado)} da meta no ritmo`, `at ${pct(m.atingimento_projetado)} of target at the current pace`)
       itens.push({ ...base, regra: 'R7', nome: NOME_REGRA.R7, valor: Number(m.valor_parcela_base), link: `/maquinas/${m.id}`,
-        texto: `Máquina ${m.codigo} ${status}: abaixo de 80% da meta o ressarcimento é zero.`,
-        porque: `valor em jogo = parcela de referência do mês, ${brl(m.valor_parcela_base)}.` })
+        texto: tr(`Máquina ${m.codigo} ${status}: abaixo de 80% da meta o ressarcimento é zero.`,
+          `Machine ${m.codigo} ${status}: below 80% of target, the reimbursement is zero.`),
+        porque: tr(`valor em jogo = parcela de referência do mês, ${brl(m.valor_parcela_base)}.`,
+          `value at stake = reference installment for the month, ${brl(m.valor_parcela_base)}.`) })
     })
 
     // R8: indicador extra não batido mais perto da meta
@@ -172,16 +189,20 @@ export async function itensProximaAcao(clienteId: number | null): Promise<ItemAc
       if (x) {
         const atualTotal = Number(p.desconto_total ?? 0)
         itens.push({ ...base, regra: 'R8', nome: NOME_REGRA.R8, valor: x.pp * rec, link: `/clientes/${p.codigo}/politica`,
-          texto: `${x.nome}: ${x.formato(x.valor)} contra ${x.formato(x.meta)}; batendo, o desconto vai de ${pct(atualTotal, 1)} a ${pct(atualTotal + x.pp, 1)}.`,
-          porque: `indicador não batido mais perto da meta no 4º tri (parcial); valor em jogo = ${pct(x.pp, 1)} × receita do trimestre ${brl(rec)} = ${brl(x.pp * rec)}.` })
+          texto: tr(`${x.nome}: ${x.formato(x.valor)} contra ${x.formato(x.meta)}; batendo, o desconto vai de ${pct(atualTotal, 1)} a ${pct(atualTotal + x.pp, 1)}.`,
+            `${x.nome}: ${x.formato(x.valor)} against ${x.formato(x.meta)}; if met, the discount goes from ${pct(atualTotal, 1)} to ${pct(atualTotal + x.pp, 1)}.`),
+          porque: tr(`indicador não batido mais perto da meta no 4º tri (parcial); valor em jogo = ${pct(x.pp, 1)} × receita do trimestre ${brl(rec)} = ${brl(x.pp * rec)}.`,
+            `unmet indicator closest to target in Q4 (partial); value at stake = ${pct(x.pp, 1)} × quarter revenue ${brl(rec)} = ${brl(x.pp * rec)}.`) })
       }
     }
 
     // R9: título vencido há mais de 30 dias na base do financeiro trava a subida
     if (Number(p.dias_maior_atraso) > DIAS_TITULO) {
       itens.push({ ...base, regra: 'R9', nome: NOME_REGRA.R9, valor: ganhoSubida, link: `/clientes/${p.codigo}/politica`,
-        texto: `Título vencido há ${p.dias_maior_atraso} dias na base do financeiro trava a subida: resolva com o financeiro do cliente.`,
-        porque: `maior atraso ${p.dias_maior_atraso} dias na base externa do financeiro (limite ${DIAS_TITULO}); valor em jogo = ganho de desconto bloqueado, ${brl(ganhoSubida)}.` })
+        texto: tr(`Título vencido há ${p.dias_maior_atraso} dias na base do financeiro trava a subida: resolva com o financeiro do cliente.`,
+          `An invoice ${p.dias_maior_atraso} days past due in the finance file blocks the move-up: resolve it with the customer's finance team.`),
+        porque: tr(`maior atraso ${p.dias_maior_atraso} dias na base externa do financeiro (limite ${DIAS_TITULO}); valor em jogo = ganho de desconto bloqueado, ${brl(ganhoSubida)}.`,
+          `longest delay ${p.dias_maior_atraso} days in the external finance file (limit ${DIAS_TITULO}); value at stake = blocked discount gain, ${brl(ganhoSubida)}.`) })
     }
 
     // R10 (programa de fidelidade) fica fora da versão de portfólio

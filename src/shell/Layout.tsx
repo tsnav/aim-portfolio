@@ -19,7 +19,9 @@ import { SeletorPerfil } from './SeletorPerfil'
 import { PaletaComandos } from './PaletaComandos'
 import { useAviso } from './aviso'
 import { BotaoTour } from '@/tour/Tour'
+import { SeletorIdioma } from './SeletorIdioma'
 import { useViewport } from '@/lib/useViewport'
+import { EN, tr } from '@/lib/idioma'
 
 const CHAVE_MENU = 'aim-menu-recolhido'
 
@@ -47,7 +49,7 @@ function ItemDoMenu({ item, recolhido, contador }: { item: ItemMenu; recolhido: 
         <Icone aria-hidden className={cx('h-[18px] w-[18px] flex-none', ativoSessao && 'text-acento')} strokeWidth={1.75} />
         {!recolhido && <span className="truncate">{item.rotulo}</span>}
         {!recolhido && contador !== undefined && contador > 0 && (
-          <span className="num ml-auto rounded-full bg-acento px-1.5 text-[12px] font-semibold text-white"><span aria-hidden>{contador}</span><span className="sr-only">{contador} pendências</span></span>
+          <span className="num ml-auto rounded-full bg-acento px-1.5 text-[12px] font-semibold text-white"><span aria-hidden>{contador}</span><span className="sr-only">{tr(`${contador} pendências`, `${contador} pending ${contador === 1 ? 'item' : 'items'}`)}</span></span>
         )}
         {!recolhido && item.sub && <span className="ml-auto text-tinta-3">{ativoSessao ? <ChevronDown aria-hidden className="h-4 w-4" /> : <ChevronRight aria-hidden className="h-4 w-4" />}</span>}
       </NavLink>
@@ -94,7 +96,9 @@ function MenuDemo() {
       await qc.invalidateQueries()
       mudarAberto(false)
       navegar('/inicio')
-      avisar(data ? `Demo resetada: ${data} alterações desfeitas.` : 'A demo já estava no estado inicial.')
+      avisar(data
+        ? tr(`Demo resetada: ${data} alterações desfeitas.`, `Demo reset: ${data} ${Number(data) === 1 ? 'change' : 'changes'} undone.`)
+        : tr('A demo já estava no estado inicial.', 'The demo was already in its initial state.'))
     } catch (e) {
       avisar(mensagemDeErro(e), { tom: 'erro' })
     } finally {
@@ -108,28 +112,28 @@ function MenuDemo() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={8} className="z-50 w-[300px] rounded-md bg-superficie p-4 shadow-hover ring-1 ring-linha">
-          <p className="text-[13px] font-semibold">Menu da demo</p>
+          <p className="text-[13px] font-semibold">{tr('Menu da demo', 'Demo menu')}</p>
           {confirmando ? (
             <>
-              <p id="demo-confirmacao" className="mt-1 text-[13px] text-tinta-2">Voltar a demo ao estado inicial? Aprovações, ações criadas, evidências e decisões feitas na apresentação serão apagadas. A trilha de auditoria continua.</p>
+              <p id="demo-confirmacao" className="mt-1 text-[13px] text-tinta-2">{tr('Voltar a demo ao estado inicial? Aprovações, ações criadas, evidências e decisões feitas na apresentação serão apagadas. A trilha de auditoria continua.', 'Reset the demo to its initial state? Approvals, created actions, evidence, and decisions made during the presentation will be deleted. The audit trail is kept.')}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => void resetar()} disabled={ocupado} aria-describedby="demo-confirmacao" aria-busy={ocupado || undefined}
                   className={cx(BOTAO_DEMO, 'bg-superficie text-critico shadow-[inset_0_0_0_1px_#EBC3CA] hover:bg-critico-bg')}>
-                  <RotateCcw aria-hidden className="h-4 w-4" />{ocupado ? 'Resetando' : 'Resetar demo'}
+                  <RotateCcw aria-hidden className="h-4 w-4" />{ocupado ? tr('Resetando', 'Resetting') : tr('Resetar demo', 'Reset demo')}
                 </button>
                 {/* foco inicial na opção segura: quem confirmou sem querer não apaga nada com Enter */}
                 <button type="button" autoFocus onClick={() => setConfirmando(false)} disabled={ocupado}
                   className={cx(BOTAO_DEMO, 'bg-superficie shadow-[inset_0_0_0_1px_var(--c-borda-campo)] hover:bg-superficie-2')}>
-                  Manter como está
+                  {tr('Manter como está', 'Keep as is')}
                 </button>
               </div>
             </>
           ) : (
             <>
-              <p className="mt-1 text-[13px] text-tinta-2">Desfaz aprovações, ações criadas e evidências enviadas durante a apresentação.</p>
+              <p className="mt-1 text-[13px] text-tinta-2">{tr('Desfaz aprovações, ações criadas e evidências enviadas durante a apresentação.', 'Undoes approvals, created actions, and evidence submitted during the presentation.')}</p>
               <button type="button" onClick={() => setConfirmando(true)}
                 className={cx(BOTAO_DEMO, 'mt-3 bg-superficie shadow-[inset_0_0_0_1px_var(--c-borda-campo)] hover:bg-superficie-2')}>
-                <RotateCcw aria-hidden className="h-4 w-4" />Resetar demo
+                <RotateCcw aria-hidden className="h-4 w-4" />{tr('Resetar demo', 'Reset demo')}
               </button>
             </>
           )}
@@ -142,13 +146,13 @@ function MenuDemo() {
 function Notificacoes({ total, alertas }: { total: number; alertas: { chave: string; texto: string; para?: string }[] }) {
   return (
     <Popover.Root>
-      <Popover.Trigger aria-label={`Notificações, ${total} pendentes`} className="relative grid h-[38px] w-[38px] place-items-center rounded-md text-tinta-2 hover:bg-superficie-2">
+      <Popover.Trigger aria-label={tr(`Notificações, ${total} pendentes`, `Notifications, ${total} pending`)} className="relative grid h-[38px] w-[38px] place-items-center rounded-md text-tinta-2 hover:bg-superficie-2">
         <Bell aria-hidden className="h-[18px] w-[18px]" />
         {total > 0 && <b className="num absolute right-[3px] top-1 h-[18px] min-w-[18px] rounded-full bg-acento px-[5px] text-[11px] font-semibold leading-[18px] text-white">{total}</b>}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content align="end" sideOffset={8} className="z-50 w-[360px] rounded-md bg-superficie p-2 shadow-hover ring-1 ring-linha">
-          <p className="px-2 pb-1 pt-1 text-[13px] font-semibold">Notificações</p>
+          <p className="px-2 pb-1 pt-1 text-[13px] font-semibold">{tr('Notificações', 'Notifications')}</p>
           <ul>
             {alertas.map((a) => (
               <li key={a.chave}>
@@ -159,7 +163,7 @@ function Notificacoes({ total, alertas }: { total: number; alertas: { chave: str
             ))}
           </ul>
           <Popover.Close asChild>
-            <Link to="/pendencias" className="mt-1 block rounded-sm px-2 py-2 text-[13px] font-semibold text-acento hover:bg-superficie-2">Ver todas as pendências ({total})</Link>
+            <Link to="/pendencias" className="mt-1 block rounded-sm px-2 py-2 text-[13px] font-semibold text-acento hover:bg-superficie-2">{tr(`Ver todas as pendências (${total})`, `View the full inbox (${total})`)}</Link>
           </Popover.Close>
         </Popover.Content>
       </Popover.Portal>
@@ -185,14 +189,14 @@ export function Layout() {
 
   return (
     <div className="grid min-h-screen" style={{ gridTemplateColumns: `${recolhido ? '76px' : 'var(--w-menu)'} minmax(0,1fr)` }}>
-      <a href="#conteudo" className="sr-only-foco fixed left-2 top-2 z-[70] rounded-sm bg-tinta px-3 py-2 text-papel">Pular para o conteúdo</a>
-      <aside aria-label="Menu principal" className="sticky top-0 flex h-screen flex-col gap-6 border-r border-linha px-4 py-6">
-        <Link to="/inicio" className="flex items-baseline gap-2 px-3" aria-label="AIM, ir para o Início">
+      <a href="#conteudo" className="sr-only-foco fixed left-2 top-2 z-[70] rounded-sm bg-tinta px-3 py-2 text-papel">{tr('Pular para o conteúdo', 'Skip to content')}</a>
+      <aside aria-label={tr('Menu principal', 'Main menu')} className="sticky top-0 flex h-screen flex-col gap-6 border-r border-linha px-4 py-6">
+        <Link to="/inicio" className="flex items-baseline gap-2 px-3" aria-label={tr('AIM, ir para o Início', 'AIM, go to Home')}>
           <span className="text-[26px] font-bold leading-none tracking-[-0.05em]">AIM<span className="text-acento">.</span></span>
           {!recolhido && <span className="text-[12px] text-tinta-3">by Veltra</span>}
         </Link>
         {/* Só o menu rola; o rodapé (aviso e Recolher menu) fica sempre visível, mesmo com submenu aberto em 900 px */}
-        <nav aria-label="Seções do AIM" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
+        <nav aria-label={tr('Seções do AIM', 'AIM sections')} className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
           {MENU.map((grupo, i) => (
             <div key={i} className="flex flex-col gap-0.5">
               {i > 0 && <div role="separator" className="mx-3 my-2 h-px bg-linha" />}
@@ -205,35 +209,38 @@ export function Layout() {
         <div className="flex flex-none flex-col gap-2">
           <div className="flex items-center gap-2 rounded-md bg-acento-suave p-3 text-[13px] font-semibold text-acento-forte">
             <FlaskConical aria-hidden className="h-[18px] w-[18px] flex-none" />
-            {!recolhido && <span>Dados fictícios<small className="block text-[12px] font-normal text-tinta-2">Mockup demonstrativo</small></span>}
+            {!recolhido && <span>{tr('Dados fictícios', 'Fictional data')}<small className="block text-[12px] font-normal text-tinta-2">{tr('Mockup demonstrativo', 'Demo mockup')}</small></span>}
           </div>
           <button type="button" onClick={() => setRecolhido((v) => !v)} className="flex items-center gap-2 rounded-sm px-3 py-2 text-[12px] text-tinta-3 hover:text-tinta">
             {recolhido ? <ChevronsRight aria-hidden className="h-4 w-4" /> : <ChevronsLeft aria-hidden className="h-4 w-4" />}
-            {recolhido ? <span className="sr-only">Expandir menu</span> : 'Recolher menu'}
+            {recolhido ? <span className="sr-only">{tr('Expandir menu', 'Expand menu')}</span> : tr('Recolher menu', 'Collapse menu')}
           </button>
         </div>
       </aside>
 
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-[68px] items-center gap-4 border-b border-linha bg-papel/95 px-10 backdrop-blur">
-          <button type="button" onClick={() => setPaleta(true)} aria-label="Busca global, atalho Ctrl+K"
+          <button type="button" onClick={() => setPaleta(true)} aria-label={tr('Busca global, atalho Ctrl+K', 'Global search, shortcut Ctrl+K')}
             className="flex h-[38px] w-[360px] min-w-[180px] shrink items-center gap-2 rounded-md bg-superficie px-3 text-tinta-3 shadow-[inset_0_0_0_1px_var(--c-borda-campo)] hover:shadow-[inset_0_0_0_1px_var(--c-acento)]">
-            <Search aria-hidden className="h-[18px] w-[18px]" /><span className="truncate">Buscar cliente ou ação</span>
+            <Search aria-hidden className="h-[18px] w-[18px]" /><span className="truncate">{tr('Buscar cliente ou ação', 'Search a customer or action')}</span>
             <kbd className="ml-auto whitespace-nowrap rounded px-1.5 py-px font-sans text-[12px] text-tinta-2 bg-superficie-2">Ctrl K</kbd>
           </button>
           <Popover.Root>
             <Popover.Trigger className="flex h-[38px] items-center gap-2 whitespace-nowrap rounded-md px-3 hover:bg-superficie-2">
               <CalendarDays aria-hidden className="h-[18px] w-[18px]" /><span>{PERIODO_ROTULO}</span>
-              <small className="hidden text-[12px] text-tinta-3 xl:inline">4º tri em andamento</small><ChevronDown aria-hidden className="h-4 w-4 text-tinta-3" />
+              <small className="hidden text-[12px] text-tinta-3 xl:inline">{tr('4º tri em andamento', 'Q4 in progress')}</small><ChevronDown aria-hidden className="h-4 w-4 text-tinta-3" />
             </Popover.Trigger>
             <Popover.Portal>
               <Popover.Content sideOffset={8} className="z-50 w-[280px] rounded-md bg-superficie p-4 text-[13px] text-tinta-2 shadow-hover ring-1 ring-linha">
-                <b className="text-tinta">Período da demo: jan a out 2026 (acumulado do ano).</b> Hoje é 08/11/2026; o 4º trimestre está em andamento.
+                {EN
+                  ? <><b className="text-tinta">Demo period: Jan to Oct 2026 (year to date).</b> Today is Nov 8, 2026; Q4 is in progress.</>
+                  : <><b className="text-tinta">Período da demo: jan a out 2026 (acumulado do ano).</b> Hoje é 08/11/2026; o 4º trimestre está em andamento.</>}
               </Popover.Content>
             </Popover.Portal>
           </Popover.Root>
           <div className="ml-auto flex items-center gap-3">
-            <span className="hidden whitespace-nowrap rounded-full bg-acento-suave px-2.5 py-1 text-[12px] font-semibold text-acento-forte lg:inline">Dados fictícios</span>
+            <span className="hidden whitespace-nowrap rounded-full bg-acento-suave px-2.5 py-1 text-[12px] font-semibold text-acento-forte lg:inline">{tr('Dados fictícios', 'Fictional data')}</span>
+            <SeletorIdioma />
             <BotaoTour />
             <Notificacoes total={pend.total} alertas={pend.alertas.data ?? []} />
             <MenuDemo />
@@ -253,7 +260,7 @@ export function Layout() {
 export function Migalhas({ itens }: { itens: { rotulo: string; para?: string }[] }): ReactNode {
   const podeAbrir = usePodeAbrir()
   return (
-    <nav aria-label="Caminho" className="-mb-4 flex flex-wrap items-center gap-2 text-[13px] text-tinta-3">
+    <nav aria-label={tr('Caminho', 'Breadcrumb')} className="-mb-4 flex flex-wrap items-center gap-2 text-[13px] text-tinta-3">
       {itens.map((it, i) => (
         <span key={`${it.rotulo}-${i}`} className="flex items-center gap-2">
           {i > 0 && <ChevronRight aria-hidden className="h-[14px] w-[14px]" />}

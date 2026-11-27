@@ -10,6 +10,7 @@ import { cx } from '@/componentes/base'
 import { Termo } from '@/componentes/Dica'
 import { useUrlArquivo } from '@/dados/evidencias'
 import { explicar } from '@/lib/glossario'
+import { tr } from '@/lib/idioma'
 
 /** Itens de checklist que são fotos (os demais são documentos). */
 export function eFoto(item: string, enviadoPor: string): boolean {
@@ -58,8 +59,8 @@ function GondolaGerada({ assinatura, rotulo }: { assinatura: string; rotulo: str
   )
 }
 
-const ROTULO_ILUSTRACAO = 'Ilustração (arquivo de demonstração)'
-const AVISO_LEITURA = 'Não foi possível ler o arquivo enviado'
+const ROTULO_ILUSTRACAO = tr('Ilustração (arquivo de demonstração)', 'Illustration (demo file)')
+const AVISO_LEITURA = tr('Não foi possível ler o arquivo enviado', 'Could not read the uploaded file')
 
 function AvisoLeitura({ pequena, aoTentar }: { pequena?: boolean; aoTentar?: () => void }) {
   if (pequena) return <span className="grid h-full w-full place-items-center bg-atencao-bg"><AlertTriangle aria-hidden className="h-5 w-5 text-atencao" /></span>
@@ -67,7 +68,7 @@ function AvisoLeitura({ pequena, aoTentar }: { pequena?: boolean; aoTentar?: () 
     <div role="alert" className="flex h-full w-full flex-col items-center justify-center gap-2 bg-atencao-bg p-6 text-center">
       <AlertTriangle aria-hidden className="h-8 w-8 text-atencao" />
       <span className="text-[14px] font-semibold">{AVISO_LEITURA}</span>
-      {aoTentar && <button type="button" onClick={aoTentar} className="text-[13px] font-semibold text-acento underline underline-offset-2">Tentar de novo</button>}
+      {aoTentar && <button type="button" onClick={aoTentar} className="text-[13px] font-semibold text-acento underline underline-offset-2">{tr('Tentar de novo', 'Try again')}</button>}
     </div>
   )
 }
@@ -78,7 +79,7 @@ function QuadroDocumento({ item, pequena }: { item: string; pequena?: boolean })
     <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-superficie-2 p-6 text-center">
       <FileText aria-hidden className="h-10 w-10 text-tinta-3" />
       <span className="text-[14px] font-semibold">{item}</span>
-      <span className="text-[12px] text-tinta-3">Documento</span>
+      <span className="text-[12px] text-tinta-3">{tr('Documento', 'Document')}</span>
     </div>
   )
 }
@@ -123,16 +124,16 @@ export function FotoEvidencia({ id, item, enviadoPor, caminho, hash, rotulo, peq
         {zoom && (
           <Dialog.Root open={aberta} onOpenChange={setAberta}>
             <Dialog.Trigger className="absolute bottom-3 right-3 inline-flex h-9 items-center gap-1.5 rounded-sm bg-superficie/95 px-3 text-[13px] font-semibold shadow-cartao hover:bg-superficie">
-              <ZoomIn aria-hidden className="h-4 w-4" />Ampliar
+              <ZoomIn aria-hidden className="h-4 w-4" />{tr('Ampliar', 'Enlarge')}
             </Dialog.Trigger>
             <Dialog.Portal>
               <Dialog.Overlay className="fixed inset-0 z-40 bg-tinta/60" />
               <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,1100px)] -translate-x-1/2 -translate-y-1/2 rounded-lg bg-papel p-4 shadow-painel outline-none">
                 <div className="mb-3 flex items-center justify-between gap-4">
                   <Dialog.Title className="text-[16px] font-semibold">{rotulo}</Dialog.Title>
-                  <Dialog.Description className="sr-only">Imagem ampliada da evidência</Dialog.Description>
+                  <Dialog.Description className="sr-only">{tr('Imagem ampliada da evidência', 'Enlarged evidence image')}</Dialog.Description>
                   <Dialog.Close className="inline-flex h-9 items-center gap-1 rounded-sm px-2 text-[13px] font-semibold text-tinta-2 hover:bg-superficie-2">
-                    Fechar (Esc)<X aria-hidden className="h-4 w-4" />
+                    {tr('Fechar (Esc)', 'Close (Esc)')}<X aria-hidden className="h-4 w-4" />
                   </Dialog.Close>
                 </div>
                 <div className="aspect-[4/3] w-full overflow-hidden rounded-md">{conteudo}</div>
@@ -142,8 +143,8 @@ export function FotoEvidencia({ id, item, enviadoPor, caminho, hash, rotulo, peq
         )}
       </div>
       {!semLegenda && <figcaption className="text-[12px] text-tinta-3">
-        {falhouLeitura ? AVISO_LEITURA : url.data ? 'Arquivo enviado' : foto ? ROTULO_ILUSTRACAO : 'Documento enviado'}
-        {hash ? <> · <Termo dica={explicar('Assinatura', 'claims-evidencia-gemea')}>assinatura <span className="num">{hash.slice(0, 8)}</span></Termo></> : null}
+        {falhouLeitura ? AVISO_LEITURA : url.data ? tr('Arquivo enviado', 'Uploaded file') : foto ? ROTULO_ILUSTRACAO : tr('Documento enviado', 'Uploaded document')}
+        {hash ? <> · <Termo dica={explicar('Assinatura', 'claims-evidencia-gemea')}>{tr('assinatura', 'signature')} <span className="num">{hash.slice(0, 8)}</span></Termo></> : null}
       </figcaption>}
     </figure>
   )

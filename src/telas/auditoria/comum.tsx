@@ -6,25 +6,26 @@ import { FAIXA, faixaDoScore, situacao, type AnomaliaLinha, type Sinal } from '@
 import { NOME_PAPEL } from '@/lib/perfis'
 import { Dica, Termo } from '@/componentes/Dica'
 import { explicar } from '@/lib/glossario'
+import { LOCALE, tr } from '@/lib/idioma'
 
 const FUSO = 'America/Sao_Paulo'
-const fmtDataHora = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-const fmtData = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric' })
+const fmtDataHora = new Intl.DateTimeFormat(LOCALE, { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const fmtData = new Intl.DateTimeFormat(LOCALE, { timeZone: FUSO, day: '2-digit', month: '2-digit', year: 'numeric' })
 
 /** Instante (timestamptz) em data e hora de Brasília: 21/10/2026 10:00. */
 export function dataHora(ts: string | null | undefined): string {
-  return ts ? fmtDataHora.format(new Date(ts)).replace(',', '') : 'n/d'
+  return ts ? fmtDataHora.format(new Date(ts)).replace(',', '') : tr('n/d', 'n/a')
 }
 
 /** Instante (timestamptz) só com a data de Brasília. */
 export function dataDoInstante(ts: string | null | undefined): string {
-  return ts ? fmtData.format(new Date(ts)) : 'n/d'
+  return ts ? fmtData.format(new Date(ts)) : tr('n/d', 'n/a')
 }
 
 /** Nome do perfil para a tela (rótulos do portal; "sistema" é a regra automática). */
 export function nomePerfil(papel: string | null | undefined): string {
   if (!papel) return ''
-  if (papel === 'sistema') return 'Sistema'
+  if (papel === 'sistema') return tr('Sistema', 'System')
   return NOME_PAPEL[papel] ?? papel
 }
 
@@ -32,7 +33,7 @@ export function nomePerfil(papel: string | null | undefined): string {
 export function SeloScore({ score }: { score: number }) {
   const f = FAIXA[faixaDoScore(score)]
   return (
-    <StatusBadge tom={f.tom} icone={f.tom === 'critico' ? OctagonAlert : undefined} dica={explicar(`Score ${f.rotulo}`, 'auditoria')}>
+    <StatusBadge tom={f.tom} icone={f.tom === 'critico' ? OctagonAlert : undefined} dica={explicar(`Score ${f.chave}`, 'auditoria')}>
       <span className="num">{score}</span> · {f.rotulo}
     </StatusBadge>
   )
@@ -46,7 +47,7 @@ export function SeloSituacao({ a }: { a: AnomaliaLinha }) {
 /** Sinais do score em chips: o que pesou e quantos pontos. */
 export function ChipsSinais({ sinais }: { sinais: Sinal[] }) {
   return (
-    <ul aria-label="Sinais do score" className="flex flex-wrap gap-1.5">
+    <ul aria-label={tr('Sinais do score', 'Score signals')} className="flex flex-wrap gap-1.5">
       {sinais.map((s) => (
         <Dica key={s.sinal} texto={explicar(`Sinal ${s.sinal}`, 'auditoria')}><li className={cx('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px]',
           s.pontos >= 60 ? 'bg-critico-bg text-tinta' : 'bg-superficie-2 text-tinta')}>

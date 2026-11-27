@@ -7,6 +7,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { chaveDaCadeia, esperaLinhaUnica, hashDaChave, type IndicePersona, type Passo, type RespostaGravada } from './chaveConsulta'
+import { dadosNoIdioma } from './dadosEn'
+import { tr } from './idioma'
 import { AVISO_SEM_ESTADO, ESCRITAS_SEM_ESTADO, RESETAR, idDaEscrita } from './escritas'
 import { PERSONAS } from './perfis'
 
@@ -15,7 +17,10 @@ const CHAVE_ESTADOS = 'aim-estatico-estados'
 const BASE = import.meta.env.BASE_URL
 
 /** Aviso para o que o visitante abre fora dos dados gravados (ex.: segunda página de uma tabela longa). */
-const SEM_DADO = 'Este item não faz parte dos dados gravados desta demonstração. Siga o tour ou volte ao Início para ver os casos completos.'
+const SEM_DADO = tr(
+  'Este item não faz parte dos dados gravados desta demonstração. Siga o tour ou volte ao Início para ver os casos completos.',
+  'This item is not part of the recorded data in this demo. Follow the tour or go back to Home to see the complete cases.',
+)
 
 declare global {
   interface Window {
@@ -43,7 +48,7 @@ function gravarLocal(chave: string, valor: string | null) {
 
 function chavePersona(email: string): string {
   const p = PERSONAS.find((x) => x.email === email)
-  if (!p) throw new Error(`Persona desconhecida: ${email}`)
+  if (!p) throw new Error(tr(`Persona desconhecida: ${email}`, `Unknown persona: ${email}`))
   return p.chave
 }
 
@@ -52,7 +57,7 @@ function indice(email: string): Promise<Indice> {
   let i = indices.get(chave)
   if (!i) {
     i = fetch(`${BASE}dados/${chave}/indice.json`).then(async (r) => {
-      if (!r.ok) throw new Error(`Dados da demo não encontrados para ${chave} (${r.status}).`)
+      if (!r.ok) throw new Error(tr(`Dados da demo não encontrados para ${chave} (${r.status}).`, `Demo data not found for ${chave} (${r.status}).`))
       const dados = await r.json() as IndicePersona
       return {
         dados,
@@ -71,7 +76,7 @@ function baixar(persona: string, arquivo: string): Promise<RespostaGravada> {
   let r = respostas.get(url)
   if (!r) {
     r = fetch(url).then((x) => {
-      if (!x.ok) throw new Error(`Dado da demo não encontrado (${x.status}).`)
+      if (!x.ok) throw new Error(tr(`Dado da demo não encontrado (${x.status}).`, `Demo data not found (${x.status}).`))
       return x.json() as Promise<RespostaGravada>
     })
     respostas.set(url, r)
@@ -88,14 +93,19 @@ function personaAtual(): string | null {
 }
 
 /** Resposta da consulta: o estado mais recente que a gravou vence; sem gravação, resposta vazia (e registro da falta). */
+/** Resposta gravada com as frases no idioma ativo (os dados foram gravados em português). */
+function noIdioma(r: RespostaGravada): RespostaGravada {
+  return { ...r, data: dadosNoIdioma(r.data) }
+}
+
 async function responder(ind: Indice, chave: string, linhaUnica: boolean): Promise<RespostaGravada> {
   const hash = hashDaChave(chave)
   const estados = estadosAtivos()
   for (let i = estados.length - 1; i >= 0; i--) {
     const e = ind.estados.get(estados[i])
-    if (e?.consultas.has(hash)) return baixar(ind.dados.persona, `${e.pasta}-${hash}`)
+    if (e?.consultas.has(hash)) return noIdioma(await baixar(ind.dados.persona, `${e.pasta}-${hash}`))
   }
-  if (ind.base.has(hash)) return baixar(ind.dados.persona, hash)
+  if (ind.base.has(hash)) return noIdioma(await baixar(ind.dados.persona, hash))
   ;(window.__AIM_FALTAS ??= []).push(chave)
   console.warn('[AIM estático] consulta sem dado gravado:', chave, linhaUnica ? '(linha única)' : '')
   // a tela mostra o aviso no lugar de um vazio enganoso ("fora do seu escopo")
@@ -119,7 +129,7 @@ function escrever(ind: Indice, funcao: string, args: unknown): RespostaGravada {
 
 async function executar(cadeia: Passo[]): Promise<RespostaGravada> {
   const email = personaAtual()
-  if (!email) return { data: null, error: { message: 'Sem perfil na demo.' } }
+  if (!email) return { data: null, error: { message: tr('Sem perfil na demo.', 'No profile in the demo.') } }
   const ind = await indice(email)
   const rpc = cadeia.find(([m]) => m === 'rpc')
   if (rpc) {
@@ -169,7 +179,7 @@ const auth = {
       ouvintes.forEach((o) => o('SIGNED_IN', sessao))
       return { data: { session: sessao, user: sessao.user }, error: null }
     } catch (e) {
-      return { data: { session: null, user: null }, error: { message: e instanceof Error ? e.message : 'Falha ao entrar.' } }
+      return { data: { session: null, user: null }, error: { message: e instanceof Error ? e.message : tr('Falha ao entrar.', 'Could not sign in.') } }
     }
   },
   async signOut() {
@@ -190,7 +200,7 @@ const storage = {
       const email = personaAtual()
       const ind = email ? await indice(email) : null
       const arquivo = ind?.dados.arquivos[caminho]
-      if (!arquivo) return { data: null, error: { message: 'Arquivo não disponível na demonstração.' } }
+      if (!arquivo) return { data: null, error: { message: tr('Arquivo não disponível na demonstração.', 'File not available in the demo.') } }
       return { data: { signedUrl: `${BASE}${arquivo}` }, error: null }
     },
     async upload() { return { data: null, error: { message: AVISO_SEM_ESTADO } } },

@@ -3,6 +3,8 @@
  * (matriz perfil × sessão).
  */
 
+import { tr } from './idioma'
+
 export type Papel =
   | 'diretoria' | 'gerente_senior' | 'gerente' | 'vendedor' | 'controller' | 'financas'
   | 'trade' | 'rgm' | 'pricing' | 'operacoes' | 'supply' | 'cliente'
@@ -21,10 +23,10 @@ export interface Persona {
  * Os demais papéis continuam no tipo Papel e em NOME_PAPEL porque aparecem no histórico das aprovações.
  */
 export const PERSONAS: readonly Persona[] = [
-  { chave: 'diretoria', papel: 'diretoria', email: 'marina.duarte@veltra.example', nome: 'Marina Duarte', cargo: 'Diretora Comercial', rotulo: 'Diretoria' },
-  { chave: 'vendedor', papel: 'vendedor', email: 'rafael.lima@veltra.example', nome: 'Rafael Lima', cargo: 'Vendedor', rotulo: 'Vendedor' },
-  { chave: 'controller', papel: 'controller', email: 'paulo.mendes@veltra.example', nome: 'Paulo Mendes', cargo: 'Controller', rotulo: 'Finanças' },
-  { chave: 'cliente', papel: 'cliente', email: 'jorge.almeida@veltra.example', nome: 'Jorge Almeida', cargo: 'Casa das Cores', rotulo: 'Parceiro' },
+  { chave: 'diretoria', papel: 'diretoria', email: 'marina.duarte@veltra.example', nome: 'Marina Duarte', cargo: tr('Diretora Comercial', 'Commercial Director'), rotulo: tr('Diretoria', 'Leadership') },
+  { chave: 'vendedor', papel: 'vendedor', email: 'rafael.lima@veltra.example', nome: 'Rafael Lima', cargo: tr('Vendedor', 'Sales rep'), rotulo: tr('Vendedor', 'Sales rep') },
+  { chave: 'controller', papel: 'controller', email: 'paulo.mendes@veltra.example', nome: 'Paulo Mendes', cargo: 'Controller', rotulo: tr('Finanças', 'Finance') },
+  { chave: 'cliente', papel: 'cliente', email: 'jorge.almeida@veltra.example', nome: 'Jorge Almeida', cargo: 'Casa das Cores', rotulo: tr('Parceiro', 'Partner') },
 ]
 
 export const PERSONA_PADRAO = PERSONAS[0]
@@ -38,10 +40,11 @@ export function personaPorChave(chave: string | null): Persona | undefined {
 }
 
 export const NOME_PAPEL: Record<string, string> = {
-  diretoria: 'Diretoria', gerente_senior: 'Gerente Sênior', gerente: 'Gerente Regional', vendedor: 'Vendedor',
-  controller: 'Controller', financas: 'Finanças', trade: 'Trade Marketing', rgm: 'RGM', pricing: 'Pricing',
-  operacoes: 'Operações', supply: 'Supply Chain', cliente: 'Cliente',
-  automatica: 'Automática',
+  diretoria: tr('Diretoria', 'Leadership'), gerente_senior: tr('Gerente Sênior', 'Senior Manager'),
+  gerente: tr('Gerente Regional', 'Regional Manager'), vendedor: tr('Vendedor', 'Sales rep'),
+  controller: 'Controller', financas: tr('Finanças', 'Finance'), trade: 'Trade Marketing', rgm: 'RGM', pricing: 'Pricing',
+  operacoes: tr('Operações', 'Operations'), supply: 'Supply Chain', cliente: tr('Cliente', 'Customer'),
+  automatica: tr('Automática', 'Automatic'),
 }
 
 /** Vê tudo (sem filtro de linha): todos menos vendedor, gerente e cliente. */

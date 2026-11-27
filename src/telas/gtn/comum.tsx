@@ -13,6 +13,7 @@ import { cx } from '@/componentes/base'
 import { Dica } from '@/componentes/Dica'
 import { explicar } from '@/lib/glossario'
 import { brl } from '@/lib/formato'
+import { LOCALE, tr } from '@/lib/idioma'
 import { usePerfil } from '@/lib/sessao'
 import type { Grupo } from '@/dados/gtn'
 
@@ -25,7 +26,7 @@ export const COR = { tinta: '#1D1B19', tinta2: '#57524C', tinta3: '#736D66', lin
 export function useRecorte(): { regional: boolean; rotulo: string } {
   const perfil = usePerfil()
   const regional = perfil.papel === 'gerente'
-  return { regional, rotulo: regional ? `Região ${perfil.regiaoNome ?? ''}`.trim() : 'Todas as regiões' }
+  return { regional, rotulo: regional ? tr(`Região ${perfil.regiaoNome ?? ''}`, `Region ${perfil.regiaoNome ?? ''}`).trim() : tr('Todas as regiões', 'All regions') }
 }
 
 /** Piso "redondo" do eixo: abaixo do menor subtotal, para as deduções ficarem legíveis. */
@@ -73,7 +74,7 @@ export function Ponte({ etapas, rotulo, aoClicar, altura = 300 }: PonteProps) {
         axisLabel: { color: COR.tinta2, fontSize: 12, interval: 0, width: 110, overflow: 'break', lineHeight: 16 },
       },
       yAxis: {
-        type: 'value', min: piso, axisLabel: { color: COR.tinta3, fontSize: 12, formatter: (v: number) => `${(v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mi` },
+        type: 'value', min: piso, axisLabel: { color: COR.tinta3, fontSize: 12, formatter: (v: number) => tr(`${(v / 1e6).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} mi`, `${(v / 1e6).toLocaleString(LOCALE, { maximumFractionDigits: 1 })}M`) },
         splitLine: { lineStyle: { color: COR.grade } },
       },
       series: [
@@ -97,7 +98,7 @@ export function Ponte({ etapas, rotulo, aoClicar, altura = 300 }: PonteProps) {
 /** Texto do piso do eixo, para a legenda (eixo truncado sempre avisado). */
 export function textoEixo(etapas: EtapaCascata[]): string {
   const piso = pisoDoEixo(etapas)
-  return piso > 0 ? `Eixo a partir de ${brl(piso)}` : 'Eixo a partir de zero'
+  return piso > 0 ? tr(`Eixo a partir de ${brl(piso)}`, `Axis starts at ${brl(piso)}`) : tr('Eixo a partir de zero', 'Axis starts at zero')
 }
 
 /** Legenda dos gráficos; cada item ganha a dica do glossário pelo rótulo (no contexto dado) ou a `dica` explícita. */

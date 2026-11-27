@@ -9,6 +9,7 @@ import { BarChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, GraphicComponent } from 'echarts/components'
 import { SVGRenderer } from 'echarts/renderers'
 import { milhoes } from '@/lib/formato'
+import { tr } from '@/lib/idioma'
 import { TabelaSimples } from './base'
 
 echarts.use([BarChart, GridComponent, TooltipComponent, GraphicComponent, SVGRenderer])
@@ -35,7 +36,7 @@ type TabelaCascataProps = { etapas: EtapaCascata[]; cabecalho?: [string, string]
  * Alternativa em tabela da cascata ("Ver como tabela"): a etapa com `destino` vira link para a mesma tela
  * que o clique na barra abriria, então quem usa teclado ou leitor de tela chega ao mesmo detalhe.
  */
-export function TabelaCascata({ etapas, cabecalho = ['Etapa', 'R$ mi'] }: TabelaCascataProps) {
+export function TabelaCascata({ etapas, cabecalho = [tr('Etapa', 'Step'), tr('R$ mi', 'R$ M')] }: TabelaCascataProps) {
   const linhas = etapas.map((e) => [
     e.destino
       ? <Link to={e.destino} className={e.subtotal ? 'font-semibold underline underline-offset-[3px] hover:text-acento' : 'underline underline-offset-[3px] hover:text-acento'}>{e.nome}</Link>
@@ -108,7 +109,7 @@ export function Cascata({ etapas, rotulo, aoClicar }: CascataProps) {
       tooltip: {
         trigger: 'axis', axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(29,27,25,0.04)' } },
         backgroundColor: '#fff', borderColor: COR.linha, textStyle: { color: COR.tinta, fontSize: 13 },
-        formatter: (p: { dataIndex: number }[]) => `<b>${etapas[p[0].dataIndex].nome}</b><br>R$ ${rotulos[p[0].dataIndex]} mi`,
+        formatter: (p: { dataIndex: number }[]) => `<b>${etapas[p[0].dataIndex].nome}</b><br>${tr(`R$ ${rotulos[p[0].dataIndex]} mi`, `R$ ${rotulos[p[0].dataIndex]}M`)}`,
       },
       xAxis: {
         type: 'category', data: etapas.map((e) => e.nome), axisLine: { lineStyle: { color: COR.linha } }, axisTick: { show: false },

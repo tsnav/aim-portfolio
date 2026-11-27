@@ -5,6 +5,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckCircle2, OctagonAlert, X } from 'lucide-react'
+import { tr } from '@/lib/idioma'
 
 interface Aviso { id: number; texto: ReactNode; tom: 'ok' | 'erro'; acao?: { rotulo: string; aoClicar: () => void } }
 type Mostrar = (texto: ReactNode, opcoes?: { tom?: 'ok' | 'erro'; acao?: Aviso['acao'] }) => void
@@ -52,7 +53,7 @@ export function ProvedorAviso({ children }: { children: ReactNode }) {
                 <button type="button" onClick={() => { aviso.acao?.aoClicar(); setAviso(null) }}
                   className="font-semibold text-acento-medio underline underline-offset-2">{aviso.acao.rotulo}</button>
               )}
-              <button type="button" aria-label="Fechar aviso" onClick={() => setAviso(null)} className="-m-1.5 rounded-sm p-1.5 text-papel/70 hover:text-papel">
+              <button type="button" aria-label={tr('Fechar aviso', 'Close notice')} onClick={() => setAviso(null)} className="-m-1.5 rounded-sm p-1.5 text-papel/70 hover:text-papel">
                 <X aria-hidden className="h-4 w-4" />
               </button>
             </div>
